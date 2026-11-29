@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# 文档一致性检查：ADR 编号连续、索引齐全、引用可解析、stub 不膨胀、退役术语不复现。
+# 用法：bash tools/docs-check.sh   （CI 里等价于 make docs-check）
+set -uo pipefail
+cd "$(dirname "$0")/.."
+fail=0
+err() { echo "FAIL: $*"; fail=1; }
+
+mapfile -t adrs < <(find docs/adr -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.md' | sort)
+
+# 1) 编号连续 + 命名格式
+nums=()
+for f in "${adrs[@]}"; do
+  b=$(basename "$f")
+  [[ "$b" =~ ^[0-9]{4}-[a-z0-9-]+\.md$ ]] || err "ADR 命名不合规: $b"
+  nums+=("${b:0:4}")
+done
+max=${nums[-1]}
+for ((i=1;i<=10#$max;i++)); do
+  n=$(printf '%04d' "$i")
+  [[ " ${nums[*]} " == *" $n "* ]] || err "ADR 编号缺口: $n"
+done
+
+# 2) 索引齐全（每篇 ADR 都在 architecture §8 被链接）
+for f in "${adrs[@]}"; do
+  b=$(basename "$f")
+  grep -qF "./adr/$b" docs/architecture.md || err "architecture 索引缺: $b"
+done
+# 3) 索引里的链接必须存在
+while read -r p; do [[ -f "docs/adr/$p" ]] || err "索引指向不存在的文件: $p"; done \
+  < <(grep -oE '\./adr/[0-9]{4}-[a-z0-9-]+\.md' docs/architecture.md | sed 's|./adr/||' | sort -u)
+
+# 4) ADR-\d{4} 与 docs/adr/NNNN-slug.md 引用可解析
+while read -r n; do [[ -f $(ls docs/adr/"$n"-*.md 2>/dev/null | head -1) ]] || err "悬空引用 ADR-$n"; done \
+  < <(grep -rhoE 'ADR-[0-9]{4}' --include='*.md' . | sort -u | sed 's/ADR-//')
+while read -r p; do [[ -f "$p" ]] || err "悬空文件引用: $p"; done \
+  < <(grep -rhoE 'docs/adr/[0-9]{4}-[a-z0-9-]+\.md' --include='*.md' . | sort -u)
+
+# 5) stub 不膨胀
+for f in $(grep -rl '已并入 ADR-' docs/adr); do
+  lines=$(wc -l < "$f")
+  [[ $lines -le 8 ]] || err "stub 过长（$lines 行）: $f"
+  grep -q '^## ' "$f" && err "stub 含二级小节: $f"
+done
+
+# 6) 退役术语黑名单：term<TAB>允许出现的文件（逗号分隔，空=允许 nowhere）
+while IFS=$'\t' read -r term allowed; do
+  [[ -z "$term" ]] && continue
+  while IFS= read -r hit; do
+    f=${hit%%:*}
+    ok=0
+    for a in ${allowed//,/ }; do [[ "$f" == *"$a"* ]] && ok=1; done
+    [[ $ok -eq 1 ]] || err "退役术语「$term」复现于 $hit"
+  done < <(grep -rnF "$term" --include='*.md' . || true)
+done < tools/docs-check/retired.txt
+
+if [[ $fail -eq 0 ]]; then echo "docs-check: OK（${#adrs[@]} 篇 ADR）"; else exit 1; fi

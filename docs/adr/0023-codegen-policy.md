@@ -1,0 +1,27 @@
+# 只生成七类代码，其余手写
+
+代码生成限定为七类，生成器全部放 `tools/`，入口统一为 `go generate`（根 `Makefile` 只做 `make gen` 转发）：
+
+1. proto → Go / TS / openapi：buf 双模板（`buf.gen.yaml` 出 Go 到 `api/<svc>/v1`，`buf.gen.config.yaml` 出 `internal/conf`），TS 产物落 `packages/api-client/src/gen`。
+2. `wire` 依赖注入：每服务 `cmd/<svc>/wire.go`。
+3. 业务错误码：`protoc-gen-go-errors` 从 proto enum 生成，**禁止手写 string 错误码**。
+4. 配置 schema：从 `configs/schema.yaml` 生成 Go 常量与 `Validate()`（类型/范围/默认值），保证 ADR-0020 的「文档写了范围、代码真的校验」。
+5. 状态机转移表测试骨架：从转移表常量生成覆盖全部 `(from, to)` 的表驱动测试，新增状态漏测会直接编译失败。
+6. 新服务脚手架 `tools/kratos-gen`（`--name trade --type service|bff`）：生成 `api/<svc>/v1` 骨架、`app/<svc>/{cmd,configs,internal}`、两行 Makefile、compose 片段；BFF 类型不生成 `data` 层，改生成下游 gRPC client。
+7. `sqlc`：从 `app/<svc>/migrations` 生成 `app/<svc>/internal/data/sqlcgen/`（读查询与简单 CRUD 的类型化函数），`sqlc.yaml` 每服务一个 package，静态解析、不连库。
+
+生成物**入库**，CI 跑 `make gen && git diff --exit-code` 做漂移检测。
+
+**明确不生成**：Repo/DAO 抽象层（sqlc 只生成查询函数，Repo 接口与 `data` 里的实现包装手写，见 ADR-0022）、写路径白名单语句（库存条件更新、账本、状态守卫等必须写成可评审的手写 SQL）、HTTP handler（BFF 的字段裁剪是判断而非模板）、状态机守卫本身（安全关键，手写并逐条测试）。
+
+## Considered Options
+
+- **生成 DAO 与仓储抽象**：省样板，但把 SQL 变成模板输出，条件更新与影响行数检查会被抹平。
+- **生成 handler**：每个端点的 view model 裁剪都不同，模板只能产出骨架，后续改动反而要对抗模板。
+- **生成物不入库**（如 wjs1152283574/kratos-monorepo 把 `gen/` gitignore）：仓库更干净，但 clone 后不跑生成就无法编译与跳转，AI 调试循环每次多一步。
+
+## Consequences
+
+- 改 proto 的人必须跑 `make gen`，否则 CI 失败；这条要在贡献说明里写清楚。
+- 生成器本身要有 golden test（输入固定 → 输出与期望逐字一致），否则生成器坏了没人知道。
+- `tools/` 只被 `go run`，不得被 `app/**` import（ADR-0021 的 depguard 规则三）。

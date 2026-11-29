@@ -1,15 +1,72 @@
 # AGENTS.md
 
-## Agent skills
+本文件是 agent 的唯一入口：只放**全局规则、协作约定与路由**。每一类架构约束的正文只有一份，在 `docs/agents/rules/` 下，本文件不复制正文——改约束改子文件，改子文件同时改它链到的 ADR。
 
-### Issue tracker
+## 项目概述
 
-Issues live in GitHub Issues for `dxinli/xianke`, driven through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+闲客（xianke）：单商户自营的生鲜/本地生活到家平台。业务闭环 = 线上下单 → 门店拣货 → 到店自提或骑手配送到家 + 会员积分与券 + 后台运营与对账。三端：微信/支付宝小程序、门店 Android 作业端、骑手 H5，加运营后台（桌面 Web）。
 
-### Triage labels
+- 后端 Go + Kratos v3；五个服务 `trade`/`catalog`/`fulfillment`/`member`/`platform` + `bff`（同一二进制、按 `BFF_SCOPE` 两个部署）。PostgreSQL 是唯一权威库，Redis 只放可丢数据，RocketMQ 承载领域事件。
+- 仓库形态、服务边界、技术栈见 @docs/agents/rules/delivery-and-repo.md；数据权威表见 `docs/architecture.md` §4。
+- **单人 + AI 长期维护**：任何设计必须能由一个人部署、回滚、排查；每引入一个可独立部署单元，要能回答「它换来了什么、一个人怎么运维它」。
+- 当前阶段：**架构设计收敛中，代码尚未开始**。`docs/adr/` 0001–0093 是已定决策，`docs/architecture.md` 是总览与索引，`GLOSSARY.md` 是术语表，`docs/需求文档.md` 是需求源（v2.3.28）。
 
-Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+## 常用命令
 
-### Domain docs
+代码与 `Makefile` 尚未落地；下列命令是**已定的契约**，落地后必须逐条成立：
 
-Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+```bash
+make gen                           # 七类生成物：proto / wire / 错误码 / 配置 schema / 状态机测试骨架 / sqlc / 服务脚手架
+make gen && git diff --exit-code   # 生成物漂移检测（CI 硬门禁）
+make test                          # 单元测试（biz 纯逻辑）
+make test-it                       # 连真 PG 的集成测试（compose 起 postgres:17）
+make migrate-<svc>                 # 单服务迁移（发布流水线的独立步骤，不在应用启动里跑）
+make lint                          # golangci-lint + 前端 lint/typecheck
+make buf-breaking                  # 契约破坏检测（buf breaking against main）
+make docs-check                    # 文档一致性：ADR 编号/索引/引用/stub/退役术语（脚本已存在：tools/docs-check.sh）
+```
+
+根 `Makefile` 用 `ls -d app/*/` 自动发现服务；共享目标在 `makefile.svc`，每个 `app/<svc>/Makefile` 只有 `APP_NAME := x` + `include ../../makefile.svc` 两行。门禁细节见 @docs/agents/rules/delivery-and-repo.md 与 @docs/agents/rules/engineering-and-ops.md。
+
+## Rules
+
+**交付顺序与切片**见 [`docs/delivery-plan.md`](./docs/delivery-plan.md)（S1 最小交易闭环 → S5 长尾，每片四项 DoD；ADR-0093）。架构约束按主题拆成六份，**按任务读对应的一份**，不要一次全读：
+
+- 交付、仓库与数据边界：@docs/agents/rules/delivery-and-repo.md
+- 交易、商品与资金：@docs/agents/rules/trade-and-money.md
+- 履约与门店作业：@docs/agents/rules/fulfillment-and-store.md
+- 平台底座、身份与安全：@docs/agents/rules/platform-and-identity.md
+- 契约、客户端与后台：@docs/agents/rules/contracts-and-clients.md
+- 工程、运维与发布：@docs/agents/rules/engineering-and-ops.md
+
+配套的验收清单与操作文档（不是约束，按需查）：运营后台页面 × 权限点 × RPC 见 `docs/admin-pages.md`；降级矩阵、配置键总表、定时任务、上线检查、扩容与演练见 `docs/runbook.md`；事故记录见 `docs/incidents/`（模板在 README）。
+
+## 铁律
+
+任何时候都不许破，破了就回滚：
+
+1. 金额一律 `bigint` 分，禁浮点；账本 append-only，余额是物化值，每日断言。
+2. 订单状态只能经 `trade.Transition` 改，**禁止任何代码直接 `UPDATE ... SET status`**。
+3. 库存扣减只能是 PG 条件更新；**禁止「先 SELECT 再 UPDATE」**；Redis 丢数据不得造成超卖或资损。
+4. 生产禁止直接跑 SQL 改业务数据；人工干预只走注册过的运维动作（幂等键 + 二次确认 + 审计）。
+5. 每条后台查询第一个参数是 `scope`（`store_id = ANY($n)`）；漏传 scope 编译不过，不用 RLS。
+6. 每个对外方法必须声明权限点，**漏声明 = 默认拒绝**；授权只有 `platform_admin` 能做，且禁止自授权。
+7. 七条写路径白名单必须手写 pgx 并检查受影响行数；其余读写用 sqlc 生成。
+8. 状态枚举值只加不删不改名；生成物入库，CI 跑 `make gen && git diff --exit-code`。
+9. 契约只增不破（只有 v1）；错误码与文案键必须生成/下发，禁止对外手写 string 错误。
+10. 审计在业务同事务里写；密钥只走 env/KMS；日志字段必须先注册语义，未注册丢弃并告警。
+
+## 协作约定
+
+- **Issue**：GitHub Issues（`dxinli/xianke`），用 `gh` CLI 操作，流程见 @docs/agents/issue-tracker.md。
+- **标签**：五角色 `needs-triage` / `needs-info` / `ready-for-agent` / `ready-for-human` / `wontfix`，见 @docs/agents/triage-labels.md。
+- **领域文档**：单上下文——`GLOSSARY.md` + `docs/adr/`，见 @docs/agents/domain.md。
+- **架构拷问流程**：用 `/grill-with-docs` 按 `docs/需求文档.md` 分轮提问，每轮问完「前沿」并给推荐答案；一轮结论固定落四处：`docs/adr/NNNN-slug.md` + `docs/agents/rules/*.md` 的一节 + `docs/architecture.md`（§4 权威表 / §8 索引 / 首段范围）+ `GLOSSARY.md` 新术语。前沿清空后才开始实现。
+- **约束变更**：先改 ADR（或新开 ADR），再改 `docs/agents/rules/` 对应条目，最后动代码；只改代码不改文档的 PR 视为不完整。
+- **命名**：ADR 四位零填充、slug 连字符；迁移文件名零填充；服务目录 `app/<svc>`。
+
+## 本文件的维护
+
+- 只增「全局规则」与「路由」，**不写具体领域约束**——领域约束进 `docs/agents/rules/`。
+- 目标 ≤ 12KB；超过说明有正文漏进来了，挪回去。
+- 子文件之间不互相复制条目：一条约束只在一个文件里出现，ADR 可被多处引用。
