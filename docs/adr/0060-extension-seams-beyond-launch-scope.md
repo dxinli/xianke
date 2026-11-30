@@ -23,4 +23,4 @@
 - 配置 schema 预留 `feature.review.*` / `feature.invoice.*` / `feature.giftcard.*` / `dispatch.carrier.enabled` 命名空间，全部默认关闭且**无引用即视为未启用**。
 - 埋点事件名允许先登记、后实现；登记不等于上线（事件表另有 `enabled` 标记）。
 - `ledger.account_type` 枚举预留 `giftcard` 值但首发不写入；账本代码不为它增加分支。
-- 任何「预留」都要在 ADR 或 `docs/architecture.md` 里有一行说明用途与启用条件，否则视为死代码清理对象。
+- 任何「预留」都要在 ADR 或 `docs/spec/01-architecture.md` 的 `ARCH-evo-01` 里有一行说明用途与启用条件，否则视为死代码清理对象。

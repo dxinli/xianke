@@ -1,0 +1,18 @@
+# 只放结构与不敏感默认值。DSN、密钥一律由环境变量覆盖（前缀 XIANKE_）：
+#   XIANKE_DATA_DATABASE_SOURCE=postgres://app@postgres:5432/catalog?sslmode=disable
+server:
+  http:
+    network: tcp
+    address: 0.0.0.0:8003
+    timeout: 1s
+  grpc:
+    network: tcp
+    address: 0.0.0.0:9003
+    timeout: 1s
+data:
+  database:
+    driver: pgx
+    source: ""            # 首个业务切片接库时由环境变量覆盖
+    max_open_conns: 20
+    max_idle_conns: 10
+    conn_max_lifetime: 30m

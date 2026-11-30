@@ -8,7 +8,7 @@
 
 集成测试的数据隔离：每用例在事务内执行、结束回滚；需要真并发时序的用例（超卖、状态竞争、券预占）单独起库串行跑，不能靠事务隔离糊过去。
 
-性能用 k6 守：三条链路（试算 / 下单 / 支付回调）打 staging 单机，门禁口径为「峰值 QPS × 1.2 下 P99 达标」（试算 300ms、下单 500ms、回调 1s）。结果写进 `docs/architecture.md` 的运维表，作为「单机扛全量峰值」这条假设的证据。
+性能用 k6 守：三条链路（试算 / 下单 / 支付回调）打 staging 单机，门禁口径为「峰值 QPS × 1.2 下 P99 达标」（试算 300ms、下单 500ms、回调 1s）。结果写进 `docs/runbook.md` OP-scale 的扩容决策表，作为「单机扛全量峰值」这条假设的证据。
 
 CI 门禁七项（按改动路径过滤，不跑全量）：`go build ./...` + `go vet`；`golangci-lint`；`go test ./... -race`；`make gen && git diff --exit-code`（生成物漂移）；`buf breaking --against '.git#branch=main'`（契约破坏）；镜像构建 + `docker compose config` 校验；前端各自 `typecheck` + `lint`。
 

@@ -39,7 +39,7 @@
 - `fulfillment` 履约作业：门店主数据、拣货、核销、配送、骑手、离线补传裁决。
 - `member` 会员与营销：账号、实名、地址、等级积分、卡券购物卡、活动。
 - `platform` 平台底座：RBAC 与数据范围、配置中心、灰度、审计、消息、工单、埋点、风控、开放接口。
-- `bff-consumer` / `bff-staff`：同一二进制两个部署，按 `BFF_SCOPE` 注册路由与鉴权。
+- `storefront` / `staff`：两个接入部署单元，各自二进制，scope 由二进制固定。
 
 边界与取舍见 `docs/adr/0001-service-boundaries.md`、`docs/adr/0002-http-boundary-and-contract.md`。
 
@@ -61,7 +61,7 @@
 
 ## 代码生成
 
-- 只生成七类：proto（Go/TS/openapi）、wire 注入、业务错误码（`protoc-gen-go-errors`，禁止手写 string 错误码）、配置 schema 与 `Validate()`、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-gen --type service|bff`）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
+- 只生成七类：proto（Go/TS/openapi）、wire 注入、业务错误码（`protoc-gen-go-errors`，禁止手写 string 错误码）、配置 schema 与 `Validate()`、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-gen --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `client.go`；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
 - **不生成**：Repo/DAO 抽象层、写路径白名单语句、HTTP handler、状态机守卫。
 - 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
 - 迁移跟库走：`app/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`）。`configs/config.yaml` 只放结构与不敏感默认值，DSN/支付密钥/MQ 口令一律走环境变量。

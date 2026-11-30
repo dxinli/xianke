@@ -4,7 +4,7 @@
 
 三端发布不可控（小程序审核、Android 灰度、H5 缓存），因此**后端先行、前端滞后**：后端先上兼容旧客户端的改动（expand），前端后发；不允许前后端同窗口发布。
 
-客户端最低版本由配置 `min_version.<client>` 控制，BFF 校验请求携带的版本（小程序包版本 + 基础库、Android `versionCode`、H5 构建号），低于下限返回统一错误码 + 升级引导；配置进 `platform` 并留审计。
+客户端最低版本由配置 `min_version.<client>` 控制，接入层校验请求携带的版本（小程序包版本 + 基础库、Android `versionCode`、H5 构建号），低于下限返回统一错误码 + 升级引导；配置进 `platform` 并留审计。
 
 ## Considered Options
 

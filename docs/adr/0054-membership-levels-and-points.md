@@ -17,7 +17,7 @@
 ## Consequences
 
 - `member` 表：`member_level_rule`（阈值/权益）、`growth_ledger`（成长值明细，按年汇总）、`point_batch`（已含 `expire_at`，见 ADR-0011）、`point_expire_job` 走每日任务。
-- 等级变更写 `member_level_history` 并广播事件；BFF 与订单快照都记等级版本，避免「下单后升级」引起口径漂移。
+- 等级变更写 `member_level_history` 并广播事件；接入层与订单快照都记等级版本，避免「下单后升级」引起口径漂移。
 - 积分发放与回退都写账本，物化余额与批次剩余同一事务更新；每日断言「账本求和 = 余额 = Σ 批次剩余」扩为包含过期支出。
 - 积分抵扣上限与比例是配置键（`point.deduct.rate`、`point.deduct.max_ratio`），变更写审计；抵扣参与 ADR-0007 的分摊。
 - 会员权益命中记入 `PriceResult`，退款按快照回退权益（如免配送费不因退款重复收）。

@@ -1,6 +1,6 @@
 # 客户端稳定性：错误复用埋点通道、错误签名聚合、四条放量门禁、回滚不依赖后端
 
-**上报通道**：不接 Sentry，也**不新建通道**。客户端错误作为埋点事件的一种（`client_error`）复用 ADR-0034 的链路：端上批量 → BFF `/track` → RocketMQ → `platform.metric_event`。只上报**错误签名 + 版本 + 机型 + 页面路径 + 时间 + 计数**，**不含用户内容、不含截图、不含请求参数**。小程序用 `onError`/`onUnhandledRejection`，H5 用 `window.onerror` + `unhandledrejection`，Android 用崩溃栈摘要（首行 + 类名，不传完整堆栈）。
+**上报通道**：不接 Sentry，也**不新建通道**。客户端错误作为埋点事件的一种（`client_error`）复用 ADR-0034 的链路：端上批量 →接入层 `/track` → RocketMQ → `platform.metric_event`。只上报**错误签名 + 版本 + 机型 + 页面路径 + 时间 + 计数**，**不含用户内容、不含截图、不含请求参数**。小程序用 `onError`/`onUnhandledRejection`，H5 用 `window.onerror` + `unhandledrejection`，Android 用崩溃栈摘要（首行 + 类名，不传完整堆栈）。
 
 **聚合口径**：客户端算**错误签名** = 「错误类型 + 首行消息的稳定哈希（去掉动态部分：id、时间、数字）+ 页面路径」。同签名聚合计数，只保留最近 3 条样本；服务端按 `签名 × client × version × 日` 落汇总，看板出「客户端错误 Top20」。**错误 100% 上报、性能指标 10% 采样**。
 
@@ -28,7 +28,7 @@
 ## Consequences
 
 - 埋点事件白名单增 `client_error` 与 `client_perf` 两个事件名，字段 schema 在代码声明（ADR-0034），CI 校验；`platform.metric_event` 增加按签名聚合的日汇总任务。
-- BFF `/track` 需对 `client_error` 单独限流（防止错误风暴打爆通道），超限丢弃并计数。
+-接入层 `/track` 需对 `client_error` 单独限流（防止错误风暴打爆通道），超限丢弃并计数。
 - 四个端的错误捕获入口各写一处适配，统一成同一份签名算法（同一份 TS/ Kotlin 实现，放 `packages/` 共享）。
 - 看板增「客户端错误 Top20」「版本分布」「崩溃率/白屏率」三块；`min_version` 抬升与前端回滚都写审计。
 - 门店 Android 的崩溃摘要同时进门店日报异常栏，便于店长知道该换机还是该报障。

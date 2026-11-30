@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package platform.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/dxinli/xianke/api/platform/v1;v1";
+
+// Platform 是底座服务的契约占位：S0 只提供一条 Ping，用来验证
+// proto → wire → service → sqlc → PG 的全链路。
+// 正式契约按 ARCH-flow-01 与各切片补齐。
+service Platform {
+  rpc Ping(PingRequest) returns (PingResponse) {
+    option (google.api.http) = {get: "/v1/platform/ping"};
+  }
+}
+
+message PingRequest {
+  // msg 只回显，不做业务处理。
+  string msg = 1;
+}
+
+message PingResponse {
+  string msg = 1;
+  // ping_count 是本次写入后库里的累计条数，证明真的落过库。
+  int64 ping_count = 2;
+}

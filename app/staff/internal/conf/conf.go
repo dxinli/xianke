@@ -1,0 +1,61 @@
+// Package conf 声明本服务的配置结构。
+//
+// 约定（ADR-0016 / delivery-and-repo 的「配置」条）：启动配置由 Kratos 一次读完；
+// 业务配置走 platform 配置中心，不在这里。secret 一律来自环境变量，不进 yaml。
+package conf
+
+import (
+	"fmt"
+	"time"
+)
+
+// Bootstrap 是 configs/config.yaml 的根。
+type Bootstrap struct {
+	Server *Server `json:"server" yaml:"server"`
+}
+
+// Server 是传输层配置。
+type Server struct {
+	HTTP *ServerHTTP `json:"http" yaml:"http"`
+}
+
+// ServerHTTP 是 HTTP 传输配置。
+type ServerHTTP struct {
+	Network string `json:"network" yaml:"network"`
+	Address string `json:"address" yaml:"address"`
+	// 用字符串承载时长（"1s"/"30m"），在 HTTPTimeout() 里解析：
+	// Kratos 的默认解码器不认 durationpb 的字符串形式。
+	Timeout string `json:"timeout" yaml:"timeout"`
+}
+
+// HTTPTimeout 解析 server.http.timeout。
+func (s *ServerHTTP) HTTPTimeout() (time.Duration, error) {
+	return parseDur(s.Timeout, "server.http.timeout")
+}
+
+func parseDur(s, field string) (time.Duration, error) {
+	if s == "" {
+		return 0, nil // 空值表示用驱动默认。
+	}
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		return 0, fmt.Errorf("conf: %s = %q 不是合法时长: %w", field, s, err)
+	}
+	if d < 0 {
+		return 0, fmt.Errorf("conf: %s 不能为负", field)
+	}
+	return d, nil
+}
+
+// Validate 是配置的门禁：缺项或非法值直接启动失败，不带病运行。
+//
+// 骨架期的数据层是可选的：DSN 为空表示本服务暂不接库（首个业务切片再填）。
+func (b *Bootstrap) Validate() error {
+	if b.Server == nil || b.Server.HTTP == nil {
+		return fmt.Errorf("conf: server.http 必填")
+	}
+	if b.Server.HTTP.Address == "" {
+		return fmt.Errorf("conf: server.http.address 不能为空")
+	}
+	return nil
+}

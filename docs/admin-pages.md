@@ -1,6 +1,6 @@
 # 运营后台页面清单
 
-> 来源：ADR-0074。本文是 `bff-staff` RPC 与权限点的**验收清单**：每个页面声明所需权限点与依赖 RPC；未被执行清单引用的 RPC 视为孤儿接口，CI 阻断。
+> 来源：ADR-0074。本文是 `staff` RPC 与权限点的**验收清单**：每个页面声明所需权限点与依赖 RPC；未被执行清单引用的 RPC 视为孤儿接口，CI 阻断。
 
 ### 灰度门禁看板（内部页）
 
@@ -13,26 +13,26 @@
 跨域通用形态（所有列表页与详情页一致）：
 
 - 列表页：固定筛选（≤4）+ 排序白名单 + 分页；批量操作上限 200 条、二次确认；无自定义列与保存视图。
-- 详情页：主对象 + 关联抽屉（BFF 一次聚合摘要，抽屉按需二次请求）；不直接改字段与状态，只点动作按钮。
+- 详情页：主对象 + 关联抽屉（接入层一次聚合摘要，抽屉按需二次请求）；不直接改字段与状态，只点动作按钮。
 - 动作按钮：一个 `service` 方法 + 一个权限点 + 一条审计 + 一个幂等键；高危动作额外「二次确认 + 原因必填」，且禁止批量。
 
 ## 1. 订单处理
 
 | 页面 | 做什么 | 权限点 | 依赖 RPC |
 | --- | --- | --- | --- |
-| 订单列表 | 按门店/状态/时间/手机号查订单 | `order.list` | `bff-staff.ListOrders` |
-| 订单详情 | 主对象 + 支付/退款/库存/审计抽屉；动作：取消、改约、改地址（拣货前）、重推履约、补发通知 | `order.detail`、`order.cancel`、`order.reschedule`、`order.notify.resend` | `bff-staff.GetOrder`、`trade.CancelOrder`、`trade.Reschedule`、`platform.ResendNotification` |
-| 异常订单 | 支付异常、部分履约、超时未取、离线冲突 | `order.abnormal.list` | `bff-staff.ListAbnormalOrders` |
-| 短拣与缺货 | 行级缺货记录与退款结果 | `order.shortpick.list` | `bff-staff.ListShortPicks` |
-| 送货单 | 线下小票核验、驳回、服务费退费、配送进度 | `delivery.note.handle` | `bff-staff.ListDeliveryNotes`、`trade.ReviewDeliveryNote`、`trade.RefundServiceFee` |
+| 订单列表 | 按门店/状态/时间/手机号查订单 | `order.list` | `staff.ListOrders` |
+| 订单详情 | 主对象 + 支付/退款/库存/审计抽屉；动作：取消、改约、改地址（拣货前）、重推履约、补发通知 | `order.detail`、`order.cancel`、`order.reschedule`、`order.notify.resend` | `staff.GetOrder`、`trade.CancelOrder`、`trade.Reschedule`、`platform.ResendNotification` |
+| 异常订单 | 支付异常、部分履约、超时未取、离线冲突 | `order.abnormal.list` | `staff.ListAbnormalOrders` |
+| 短拣与缺货 | 行级缺货记录与退款结果 | `order.shortpick.list` | `staff.ListShortPicks` |
+| 送货单 | 线下小票核验、驳回、服务费退费、配送进度 | `delivery.note.handle` | `staff.ListDeliveryNotes`、`trade.ReviewDeliveryNote`、`trade.RefundServiceFee` |
 | 发票申请（M15，P1 预留） | 线上开票登记与状态回填；首发只提示门店线下开票 | `order.invoice.request` | `trade.RequestInvoice`（M15 新增） |
 
 ## 2. 售后处理
 
 | 页面 | 做什么 | 权限点 | 依赖 RPC |
 | --- | --- | --- | --- |
-| 售后列表 | 按类型/状态/SLA 到期查 | `after_sale.list` | `bff-staff.ListAfterSales` |
-| 售后详情 | 主对象 + 凭证/质检/退款/工单抽屉；动作：审核通过、驳回（原因必填）、登记收货、录质检结论、发起退款 | `after_sale.review`、`after_sale.receive`、`after_sale.qc`、`after_sale.refund` | `bff-staff.GetAfterSale`、`trade.ReviewAfterSale`、`trade.ReceiveReturn`、`trade.RecordQc`、`trade.CreateRefund` |
+| 售后列表 | 按类型/状态/SLA 到期查 | `after_sale.list` | `staff.ListAfterSales` |
+| 售后详情 | 主对象 + 凭证/质检/退款/工单抽屉；动作：审核通过、驳回（原因必填）、登记收货、录质检结论、发起退款 | `after_sale.review`、`after_sale.receive`、`after_sale.qc`、`after_sale.refund` | `staff.GetAfterSale`、`trade.ReviewAfterSale`、`trade.ReceiveReturn`、`trade.RecordQc`、`trade.CreateRefund` |
 | 退货质检 | 待质检队列 + 结论录入（可二次销售/报损/退回供应商） | `after_sale.qc` | `trade.RecordQc` |
 
 ## 3. 门店作业监控
@@ -41,12 +41,12 @@
 
 | 页面 | 做什么 | 权限点 | 依赖 RPC |
 | --- | --- | --- | --- |
-| 门店作业看板 | 各店在途拣货、待核销、待交接、异常数 | `store.ops.board` | `bff-staff.GetStoreOpsBoard` |
-| 门店详情 | 主数据 + 营业状态 + 时段容量 + 设备绑定抽屉 | `store.detail` | `bff-staff.GetStore`、`fulfillment.GetStore` |
+| 门店作业看板 | 各店在途拣货、待核销、待交接、异常数 | `store.ops.board` | `staff.GetStoreOpsBoard` |
+| 门店详情 | 主数据 + 营业状态 + 时段容量 + 设备绑定抽屉 | `store.detail` | `staff.GetStore`、`fulfillment.GetStore` |
 | 营业状态操作 | 开店/闭店/暂停接单（原因必填） | `store.status.change` | `fulfillment.ChangeBusinessStatus` |
 | 设备换绑 | 白名单设备换绑审批 | `store.device.rebind` | `fulfillment.RebindDevice` |
 | 巡店任务 | 计划、检查项、整改单 | `store.inspect.*` | `platform.*Inspection*` |
-| 门店日报与差异 | 日报查看、差异台账与调账审批 | `store.daily.view`、`store.diff.approve` | `bff-staff.GetStoreDaily`、`platform.ApproveStoreDiff` |
+| 门店日报与差异 | 日报查看、差异台账与调账审批 | `store.daily.view`、`store.diff.approve` | `staff.GetStoreDaily`、`platform.ApproveStoreDiff` |
 
 ## 4. 商品与价格
 

@@ -1,0 +1,17 @@
+version: v2
+# 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
+# Go 用本地插件（版本锁在 Makefile 的 TOOLS 变量里），TS 用 BSR 远端插件。
+plugins:
+  - local: protoc-gen-go
+    out: api
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: api
+    opt: paths=source_relative
+  - local: protoc-gen-go-http
+    out: api
+    opt: paths=source_relative
+  - remote: buf.build/bufbuild/es:v2.9.0
+    out: packages/types/src/gen
+    opt:
+      - target=ts

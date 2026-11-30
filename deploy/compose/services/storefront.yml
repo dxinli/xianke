@@ -1,0 +1,12 @@
+# storefront 片段：S1 起由根 compose 引入。镜像需自带健康检查命令（curl 或 wget）。
+services:
+  storefront:
+    image: xianke/storefront:dev
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 2s
+      retries: 3

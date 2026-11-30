@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package catalog.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/dxinli/xianke/api/catalog/v1;v1";
+
+// Catalog 是 catalog 服务的契约占位：S0 只提供一条 Ping。
+// 正式契约按 ARCH-flow-01 与各切片补齐。
+service Catalog {
+  rpc Ping(PingRequest) returns (PingResponse) {
+    option (google.api.http) = {get: "/v1/catalog/ping"};
+  }
+}
+
+message PingRequest {
+  string msg = 1;
+}
+
+message PingResponse {
+  string msg = 1;
+}

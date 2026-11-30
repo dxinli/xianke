@@ -16,7 +16,7 @@
 
 ## Consequences
 
-- `platform`：`open_app`（AppKey/密钥/范围/IP 白名单/状态）、`open_request_log`（`request_id`/摘要/响应/24h 去重）；签名校验与限流在 BFF 的开放路由做，业务校验在服务层。
+- `platform`：`open_app`（AppKey/密钥/范围/IP 白名单/状态）、`open_request_log`（`request_id`/摘要/响应/24h 去重）；签名校验与限流在接入层的开放路由做，业务校验在服务层。
 - `catalog`：`erp_stock_report`（门店/SKU/Δ/来源/`request_id`）、`erp_stock_snapshot`（每日全量）；差异落 `recon_diff` 同类台账，`sync_anomaly` 标记门店。
 - 增量上报只做「加/减」与「设为绝对值」两种语义，绝对值上报需带 `base_version`，版本不符拒收并回全量。
 - 连续 `erp.sync.max_anomaly_days`（默认 3）天不一致 → 门店标「同步异常」，其上报只入库不生效，直到人工复核解除。

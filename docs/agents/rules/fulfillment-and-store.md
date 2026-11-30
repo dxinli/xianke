@@ -7,7 +7,7 @@
 - 门店、城市、营业四态、设备绑定与配送围栏几何，**只有 `fulfillment` 是权威**；`catalog`/`trade` 只存 `store_id` 并缓存展示字段，**不建门店副本表**。见 `docs/adr/0048-store-master-data-and-business-status.md`。
 - 营业状态由 `fulfillment` 写并广播事件，消费方缓存 TTL 30s；**下单时 `trade` 再校验一次**，读取失败拒绝而不是放行。紧急闭店的事件必须先于「暂停接单」展示生效。
 - 围栏几何**不出 `fulfillment`**：消费方只调 `CheckDeliveryRange(store_id, coord)` 拿判定，不拿多边形自己算点面。
-- 门店详情在 BFF 聚合：主数据来自 `fulfillment`，可售商品与价格来自 `catalog`。
+- 门店详情在接入层聚合：主数据来自 `fulfillment`，可售商品与价格来自 `catalog`。
 
 ## 门店日结与交接班
 
@@ -29,8 +29,8 @@
 
 ## 门店端同步与设备
 
-- 门店 App 只走**增量拉取**、入口统一 `bff-staff`；数据分三类各有游标：工作台摘要（15s，`since`）、拣货任务与行（`task_version` 行级 diff）、营业状态/配置/码规则（版本号比对，60s）。每类都有 `full=true` 兜底，只在本地库重建时用。见 `docs/adr/0037-store-sync-contract.md`。
-- 令牌、scope 注入、聚合与限流只在 `bff-staff` 做一次；门店端**不直连** `fulfillment`。
+- 门店 App 只走**增量拉取**、入口统一 `staff`；数据分三类各有游标：工作台摘要（15s，`since`）、拣货任务与行（`task_version` 行级 diff）、营业状态/配置/码规则（版本号比对，60s）。每类都有 `full=true` 兜底，只在本地库重建时用。见 `docs/adr/0037-store-sync-contract.md`。
+- 令牌、scope 注入、聚合与限流只在 `staff` 做一次；门店端**不直连** `fulfillment`。
 - 登录即注册 `device_id`（机型 + 系统 + 序列号摘要），`platform` 下发白名单并校验；非白名单机型拒登。换绑（换机/换店）走后台审批 + 审计，通过后旧设备令牌立即失效。
 - 码规则（SKU 条码、核销码、会员码、离线码的位数与校验位）由 `platform` 配置下发，端上**只做格式校验**并离线入队；有效性（已核销、属于本店、过期）一律服务端判。
 
@@ -42,7 +42,7 @@
 
 ## 首页编排与读模型
 
-- 运营编排（首页楼层、弹窗、公告）存 `platform`，分类树与商品标签存 `catalog`；BFF 按城市/门店拼装后下发。见 `docs/adr/0049-open-city-rehearsal-and-read-models.md`。
+- 运营编排（首页楼层、弹窗、公告）存 `platform`，分类树与商品标签存 `catalog`；接入层按城市/门店拼装后下发。见 `docs/adr/0049-open-city-rehearsal-and-read-models.md`。
 - **不做物化视图与搜索索引表**：列表直接 `sqlc` + 索引，首页与热门聚合走 Redis（key 含门店与 `price_version`）；性能问题先加索引与缓存，物化视图需单独评审。
 - 开城初始化固定三件：配置项、CSV 导入、冒烟脚本；staging 用「开城剧本」演练「导入 → 开城 → 下单 → 支付 → 退款 → 对账」，剧本失败视为开城前置未满足。
 - 开城剧本与演示数据只在 `dev`/`staging` 跑，**不进迁移**。

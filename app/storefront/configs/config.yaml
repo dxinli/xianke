@@ -1,0 +1,6 @@
+# 只放结构与不敏感默认值。令牌/下游地址一律由环境变量与配置中心提供。
+server:
+  http:
+    network: tcp
+    address: 0.0.0.0:8080
+    timeout: 1s

@@ -1,0 +1,12 @@
+# {{.Name}} 片段：S1 起由根 compose 引入。镜像需自带健康检查命令（curl 或 wget）。
+services:
+  {{.Name}}:
+    image: xianke/{{.Name}}:dev
+    restart: unless-stopped
+    ports:
+      - "{{.HTTPPort}}:{{.HTTPPort}}"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:{{.HTTPPort}}/healthz"]
+      interval: 10s
+      timeout: 2s
+      retries: 3

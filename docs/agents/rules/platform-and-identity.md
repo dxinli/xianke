@@ -12,7 +12,7 @@
 
 ## 权限与数据范围
 
-- 权限 = 角色 × 数据范围（城市/门店/品类交集，默认最小）。BFF 从 `platform` 取权限上下文，以**签名 scope 头**下发；服务端校验签名与新鲜度（TTL 60s）后用。见 `docs/adr/0027-data-scope-propagation.md`。
+- 权限 = 角色 × 数据范围（城市/门店/品类交集，默认最小）。接入层从 `platform` 取权限上下文，以**签名 scope 头**下发；服务端校验签名与新鲜度（TTL 60s）后用。见 `docs/adr/0027-data-scope-propagation.md`。
 - 数据范围**落在 Repo 签名**：所有后台查询第一个参数是 `scope`，sqlc 查询写 `store_id = ANY($n)` / `city_id = ANY($n)`；不传 scope 编译不过。**不用 PG RLS**。
 - 绕过 Repo 直写 SQL 的地方（临时报表、异步导出）是越权缺口，必须 review；导出同样受 scope 约束。
 - 服务间调用带 `caller_service` + 可选 scope（platform 签发短期 token）；**无用户上下文的调用只能访问内部/聚合接口，不能直接查单据表**。

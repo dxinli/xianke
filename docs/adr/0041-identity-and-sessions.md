@@ -22,4 +22,4 @@
 ## Consequences
 
 - 所有服务需要 Redis 可达才能验令牌；Redis 故障时**拒绝**而不是放行（与 ADR-0027 一致）。
-- BFF 只做令牌校验与 scope 注入，业务服务仍要校验 scope 签名（ADR-0019）。
+-接入层只做令牌校验与 scope 注入，业务服务仍要校验 scope 签名（ADR-0019）。

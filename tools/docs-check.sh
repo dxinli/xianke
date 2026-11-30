@@ -21,14 +21,14 @@ for ((i=1;i<=10#$max;i++)); do
   [[ " ${nums[*]} " == *" $n "* ]] || err "ADR 编号缺口: $n"
 done
 
-# 2) 索引齐全（每篇 ADR 都在 architecture §8 被链接）
+# 2) 索引齐全（每篇 ADR 都在 docs/adr/README.md 被链接）
 for f in "${adrs[@]}"; do
   b=$(basename "$f")
-  grep -qF "./adr/$b" docs/architecture.md || err "architecture 索引缺: $b"
+  grep -qF "](./$b)" docs/adr/README.md || err "architecture 索引缺: $b"
 done
 # 3) 索引里的链接必须存在
 while read -r p; do [[ -f "docs/adr/$p" ]] || err "索引指向不存在的文件: $p"; done \
-  < <(grep -oE '\./adr/[0-9]{4}-[a-z0-9-]+\.md' docs/architecture.md | sed 's|./adr/||' | sort -u)
+  < <(grep -oE '\./[0-9]{4}-[a-z0-9-]+\.md' docs/adr/README.md | sed 's|^\./||' | sort -u)
 
 # 4) ADR-\d{4} 与 docs/adr/NNNN-slug.md 引用可解析
 while read -r n; do [[ -f $(ls docs/adr/"$n"-*.md 2>/dev/null | head -1) ]] || err "悬空引用 ADR-$n"; done \
@@ -37,7 +37,7 @@ while read -r p; do [[ -f "$p" ]] || err "悬空文件引用: $p"; done \
   < <(grep -rhoE 'docs/adr/[0-9]{4}-[a-z0-9-]+\.md' --include='*.md' . | sort -u)
 
 # 5) stub 不膨胀
-for f in $(grep -rl '已并入 ADR-' docs/adr); do
+for f in $(grep -rl '已并入 ADR-' docs/adr/[0-9][0-9][0-9][0-9]-*.md); do
   lines=$(wc -l < "$f")
   [[ $lines -le 8 ]] || err "stub 过长（$lines 行）: $f"
   grep -q '^## ' "$f" && err "stub 含二级小节: $f"
@@ -53,5 +53,28 @@ while IFS=$'\t' read -r term allowed; do
     [[ $ok -eq 1 ]] || err "退役术语「$term」复现于 $hit"
   done < <(grep -rnF "$term" --include='*.md' . || true)
 done < tools/docs-check/retired.txt
+
+# 7) 03-data / 04-api 必须声明「唯一权威」而不复制清单
+for f in docs/spec/03-data.md docs/spec/04-api.md; do
+  [[ -f "$f" ]] || continue
+  grep -q '唯一权威' "$f" || err "规格缺权威声明: $f"
+  grep -qE '^\| *(表|端点|字段) *名' "$f" && err "规格疑似复制清单: $f"
+done
+
+# 8) 需求章节号只允许出现在 08-rtm.md（其余一律引用 REQ 编号）
+while IFS= read -r hit; do
+  case "$hit" in docs/spec/08-rtm.md:*) ;; *) err "需求章节号越界引用: $hit" ;; esac
+done < <(grep -rnE '需求(文档)? *(§[0-9]|[0-9]+(\.[0-9]+)? *章)' --include='*.md' docs GLOSSARY.md AGENTS.md 2>/dev/null || true)
+
+# 9) 禁止跨文档用章节号引用（形如 `xxx.md` §3）
+while IFS= read -r hit; do err "跨文档章节号引用: $hit"; done \
+  < <(grep -rnE '\.md`[^|]*§[0-9]' --include='*.md' docs AGENTS.md 2>/dev/null || true)
+
+# 10) REQ 编号必须已登记且不重复
+while IFS= read -r r; do
+  grep -qF "| $r |" docs/spec/08-rtm.md || err "未登记 REQ: $r"
+done < <(grep -rhoE 'REQ-[A-Z0-9]+-[0-9]+' --include='*.md' . | sort -u)
+dup=$(grep -oE '\| REQ-[A-Z0-9]+-[0-9]+ \|' docs/spec/08-rtm.md | sort | uniq -d)
+[[ -z "$dup" ]] || err "08-rtm 重复 REQ: $dup"
 
 if [[ $fail -eq 0 ]]; then echo "docs-check: OK（${#adrs[@]} 篇 ADR）"; else exit 1; fi

@@ -11,7 +11,7 @@
 - 废弃状态值 = 码表标 `disabled_at`、状态枚举值**保留在类型里**（历史数据必须可读可归档），端上不再下发。
 - **禁止**重命名枚举值与删除枚举值：会打断历史数据读取、归档与对账对账口径。
 
-**字典下发**：`platform` 提供 `GET /dict/<name>`（返回 `{name, version, items:[{code, label_key, enabled, sort, extra}]}`）；BFF 聚合与缓存；端上按 `version` 比对做增量更新，**未命中的 code 显示原值并上报 `dict_miss`**（与 `copy_miss` 同一通道）。字典是**配置的一部分**，走配置中心快照与审计。
+**字典下发**：`platform` 提供 `GET /dict/<name>`（返回 `{name, version, items:[{code, label_key, enabled, sort, extra}]}`）；接入层聚合与缓存；端上按 `version` 比对做增量更新，**未命中的 code 显示原值并上报 `dict_miss`**（与 `copy_miss` 同一通道）。字典是**配置的一部分**，走配置中心快照与审计。
 
 **文字来源唯一**：字典项只存 `label_key`，文字走文案表（ADR-0034）；端上**不硬编码中文**。
 
