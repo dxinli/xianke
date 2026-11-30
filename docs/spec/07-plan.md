@@ -87,7 +87,7 @@
 
 S0 落地与偏差（不回改历史切片，只记事实）：
 
-- 工具链不装系统：Go 1.27.4 与全部生成器装在 gitignored 的 `.tools/`，由根 `Makefile` 导出 `PATH`/`GOPATH`/`GOMODCACHE`/`GOCACHE`/`XDG_CACHE_HOME`/`BUF_CACHE_DIR`/`GOPROXY=https://goproxy.cn,direct`（本机 `proxy.golang.org` 不可达）。
+- 工具链不装系统：Go（版本见 `go.mod` 的 `toolchain` 行，当前 1.27.4）与全部生成器（版本见 `tools/toolchain.env`）装在 gitignored 的 `.tools/`，一条命令可复现：`bash tools/install-tools.sh`（`--check` 校验）；CI 从同样的两处读版本，不另写，由根 `Makefile` 导出 `PATH`/`GOPATH`/`GOMODCACHE`/`GOCACHE`/`XDG_CACHE_HOME`/`BUF_CACHE_DIR`/`GOPROXY=https://goproxy.cn,direct`（本机 `proxy.golang.org` 不可达）。
 - 十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `makefile.svc` + 每服务两行 ✔、五段骨架与八个 `cmd/<svc>`（五服务 + 两个接入）可起可停 ✔、buf 双模板与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`app/<svc>/migrations/` 由 goose 驱动 ✔、sqlc 指向迁移目录 ✔（写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
 - **生成器补全分层（2026-11-30）**：`tools/kratos-gen` 原先只出 5 个文件（proto/Makefile/cmd/configs/compose），`internal` 全靠手写；现已对齐参考实现补全 `conf`/`biz`/`service`/`server`/`wire`（service 加 `data` 与 `grpc`，接入层加 `client`），并用它重建了 `trade`/`catalog`/`fulfillment`/`member`/`storefront`/`staff` 六个单元。
 - **脚手架晚于骨架**：S0 最初几个服务是手写的，`tools/kratos-gen` 在 S0 末尾才落地（三分型 `service|storefront|staff`，`--check-all` 逐字节比对模板）。已用它补齐 `api/{trade,catalog,fulfillment,member}/v1` 占位契约与 `deploy/compose/services/*.yml`；`platform` 因先长出 `data`/`biz` 记入 `tools/kratos-gen/grown.txt`（只校验存在）。此后新服务必须先过生成器。

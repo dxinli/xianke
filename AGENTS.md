@@ -16,6 +16,7 @@
 下列命令中 `gen`/`build`/`test`/`lint`/`docs-check` 已可用；七类生成物与其余目标随 S1 补齐：
 
 ```bash
+bash tools/install-tools.sh         # 装/校验工具链（版本见 go.mod toolchain + tools/toolchain.env）
 make gen                           # 七类生成物：proto / wire / 错误码 / 配置 schema / 状态机测试骨架 / sqlc / 服务脚手架
 make gen && git diff --exit-code   # 生成物漂移检测（CI 硬门禁）
 make test                          # 单元测试（biz 纯逻辑）

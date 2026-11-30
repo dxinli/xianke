@@ -10,6 +10,9 @@ module github.com/dxinli/xianke
 
 go 1.26.0
 
+// 工具链版本唯一事实源之一：CI 用 go-version-file 读这一行，本地 .tools 也必须是这个版本。
+toolchain go1.27.4
+
 require (
 	github.com/go-kratos/kratos/v3 v3.0.0
 	github.com/google/wire v0.7.0
