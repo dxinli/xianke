@@ -9,6 +9,7 @@ package wire
 import (
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/biz"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
+	"github.com/dxinli/xianke/app/service/fulfillment/internal/data"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/server"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/service"
 	"github.com/go-kratos/kratos/v3"
@@ -23,8 +24,17 @@ func InitializeApp(c *conf.Bootstrap, logger *slog.Logger) (*kratos.App, func(),
 	fulfillmentService := service.NewFulfillmentService(fulfillmentUsecase)
 	httpServer := server.NewHTTPServer(serverHTTP, fulfillmentService)
 	serverGRPC := provideServerGRPC(c)
-	grpcServer := server.NewGRPCServer(serverGRPC, fulfillmentService)
+	confData := provideData(c)
+	dataData, cleanup, err := data.NewData(confData)
+	if err != nil {
+		return nil, nil, err
+	}
+	storeRepo := data.NewStoreRepo(dataData)
+	storeUsecase := biz.NewStoreUsecase(storeRepo)
+	storeService := service.NewStoreService(storeUsecase)
+	grpcServer := server.NewGRPCServer(serverGRPC, fulfillmentService, storeService)
 	app := newApp(logger, httpServer, grpcServer)
 	return app, func() {
+		cleanup()
 	}, nil
 }

@@ -7,3 +7,5 @@ import "github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
 func provideServerHTTP(b *conf.Bootstrap) *conf.ServerHTTP { return b.Server.GetHttp() }
 
 func provideServerGRPC(b *conf.Bootstrap) *conf.ServerGRPC { return b.Server.GetGrpc() }
+
+func provideData(b *conf.Bootstrap) *conf.Data { return b.GetData() }
