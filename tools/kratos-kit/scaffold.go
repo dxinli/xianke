@@ -1,17 +1,9 @@
-// kratos-gen 生成新服务/接入单元的骨架（ADR-0023 第 6 条，第七类生成物）。
-//
-// 用法：
-//
-//	go run ./tools/kratos-gen --name trade --type service --http-port 8002 --grpc-port 9002
-//	go run ./tools/kratos-gen --name storefront --type storefront --http-port 8080
-//	go run ./tools/kratos-gen --check-all        # 校验仓库内既有骨架与模板是否一致
-//
-// 幂等：已存在的文件跳过（打印 skip），--check 只比对、不写；--check-all 用于 make gen。
+// 全量骨架：保留 kratos-kit 前身 kratos-gen 的“新服务/接入单元”能力，并作为 --check-all 的模板守卫。
 package main
 
 import (
 	"embed"
-	"flag"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -122,7 +114,7 @@ func render(tmplPath string, p params) ([]byte, error) {
 
 func grown(root string) map[string]bool {
 	out := map[string]bool{}
-	b, err := os.ReadFile(filepath.Join(root, "tools", "kratos-gen", "grown.txt")) //nolint:gosec // 固定路径
+	b, err := os.ReadFile(filepath.Join(root, "tools", "kratos-kit", "grown.txt")) //nolint:gosec // 固定路径
 	if err != nil {
 		return out
 	}
@@ -166,7 +158,24 @@ func portsFromConfig(root, layer, name string) (string, string, bool) {
 	return httpPort, grpcPort, true
 }
 
-func generate(root, name, typ, module, httpPort, grpcPort string) error {
+func generateScaffold(o genOptions) error {
+	if err := validateName(o.Name); err != nil {
+		return err
+	}
+	t := o.Type
+	if at, isAccess := accessType(o.Name); isAccess && t == "service" {
+		t = at
+	}
+	if _, isAccess := accessType(t); !isAccess && t != "service" {
+		return fmt.Errorf("--type 只能是 service|storefront|staff，收到 %q", t)
+	}
+	if err := generateScaffoldFiles(o.Root, o.Name, t, o.Module, o.HTTPPort, o.GRPCPort); err != nil {
+		return err
+	}
+	return nil
+}
+
+func generateScaffoldFiles(root, name, typ, module, httpPort, grpcPort string) error {
 	p := paramsFor(name, typ, module, httpPort, grpcPort)
 	for _, f := range filesFor(p) {
 		abs := filepath.Join(root, f.Path)
@@ -181,20 +190,82 @@ func generate(root, name, typ, module, httpPort, grpcPort string) error {
 		if err := os.MkdirAll(filepath.Dir(abs), 0o750); err != nil {
 			return err
 		}
-		out, err := os.Create(abs) //nolint:gosec // 路径由 validateName + 仓库布局推出
-		if err != nil {
-			return err
-		}
-		if _, err := out.Write(body); err != nil {
-			_ = out.Close()
-			return err
-		}
-		if err := out.Close(); err != nil {
+		if err := os.WriteFile(abs, body, 0o644); err != nil {
 			return err
 		}
 		fmt.Printf("create  %s\n", f.Path)
 	}
 	fmt.Printf("\n下一步：make gen && make build\n")
+	return nil
+}
+
+func checkScaffold(o genOptions) error {
+	if o.Name == "" && o.Proto != "" {
+		t, err := loadProtoTarget(o.Root, o.Proto, o.Module)
+		if err != nil {
+			return err
+		}
+		o.Name = t.App
+	}
+	if o.Name == "" {
+		return fmt.Errorf("%w: --check 需要 --name 或 --proto", errUsage)
+	}
+	if err := validateName(o.Name); err != nil {
+		return err
+	}
+	t := o.Type
+	if at, isAccess := accessType(o.Name); isAccess && t == "service" {
+		t = at
+	}
+	httpPort, grpcPort, ok := portsFromConfig(o.Root, layerFor(t), o.Name)
+	if !ok {
+		httpPort, grpcPort = o.HTTPPort, o.GRPCPort
+	}
+	if n := check(o.Root, o.Name, t, o.Module, httpPort, grpcPort, grown(o.Root)[o.Name]); n > 0 {
+		return fmt.Errorf("%s: %d 处不一致", o.Name, n)
+	}
+	fmt.Printf("kratos-kit: %s OK\n", o.Name)
+	return nil
+}
+
+func checkAll(o genOptions) error {
+	grownSet := grown(o.Root)
+	bad := 0
+	for _, layer := range []string{"service", "interface"} {
+		entries, err := os.ReadDir(filepath.Join(o.Root, "app", layer))
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			return fmt.Errorf("读取 app/%s/ 失败: %w", layer, err)
+		}
+		for _, e := range entries {
+			if !e.IsDir() {
+				continue
+			}
+			n := e.Name()
+			t, isAccess := accessType(n)
+			if !isAccess {
+				if layer == "interface" {
+					fmt.Printf("UNKNOWN app/%s/%s（interface 层类型未注册）\n", layer, n)
+					bad++
+					continue
+				}
+				t = "service"
+			}
+			httpPort, grpcPort, ok := portsFromConfig(o.Root, layer, n)
+			if !ok {
+				fmt.Printf("MISSING app/%s/%s/configs/config.yaml\n", layer, n)
+				bad++
+				continue
+			}
+			bad += check(o.Root, n, t, o.Module, httpPort, grpcPort, grownSet[n])
+		}
+	}
+	if bad > 0 {
+		return fmt.Errorf("kratos-kit: %d 处不一致", bad)
+	}
+	fmt.Println("kratos-kit: OK（app/{service,interface} 骨架与模板一致）")
 	return nil
 }
 
@@ -220,96 +291,64 @@ func check(root, name, typ, module, httpPort, grpcPort string, isGrown bool) int
 			continue
 		}
 		if string(actual) != string(want) {
-			fmt.Printf("DRIFT   %s（与模板不一致；如为有意生长，请加入 tools/kratos-gen/grown.txt）\n", f.Path)
+			fmt.Printf("DRIFT   %s（与模板不一致；如为有意生长，请加入 tools/kratos-kit/grown.txt）\n", f.Path)
 			bad++
 		}
 	}
 	return bad
 }
 
-func main() {
-	var (
-		name     = flag.String("name", "", "服务或接入单元名（目录名与 proto 包名）")
-		typ      = flag.String("type", "service", "service | storefront | staff")
-		module   = flag.String("module", "github.com/dxinli/xianke", "Go module 路径")
-		root     = flag.String("root", ".", "仓库根目录")
-		httpPort = flag.String("http-port", "8000", "HTTP 端口（仅生成时使用；校验时从 config.yaml 读取）")
-		grpcPort = flag.String("grpc-port", "9000", "gRPC 端口（接入层忽略）")
-		checkAll = flag.Bool("check-all", false, "校验 app/* 下所有既有骨架")
-		doCheck  = flag.Bool("check", false, "只校验单个服务，不写文件")
-	)
-	flag.Parse()
-
-	if *checkAll {
-		grownSet := grown(*root)
-		bad := 0
-		for _, layer := range []string{"service", "interface"} {
-			entries, err := os.ReadDir(filepath.Join(*root, "app", layer))
-			if err != nil {
-				fmt.Fprintf(os.Stderr, "读取 app/%s/ 失败: %v\n", layer, err)
-				os.Exit(1)
+func appDirs(root string) ([]string, error) {
+	var out []string
+	for _, layer := range []string{"service", "interface"} {
+		entries, err := os.ReadDir(filepath.Join(root, "app", layer))
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				continue
 			}
-			for _, e := range entries {
-				if !e.IsDir() {
-					continue
-				}
-				n := e.Name()
-				t, isAccess := accessType(n)
-				if !isAccess {
-					if layer == "interface" {
-						fmt.Printf("UNKNOWN app/%s/%s（interface 层类型未注册）\n", layer, n)
-						bad++
-						continue
-					}
-					t = "service"
-				}
-				httpPort, grpcPort, ok := portsFromConfig(*root, layer, n)
-				if !ok {
-					fmt.Printf("MISSING app/%s/%s/configs/config.yaml\n", layer, n)
-					bad++
-					continue
-				}
-				bad += check(*root, n, t, *module, httpPort, grpcPort, grownSet[n])
+			return nil, err
+		}
+		for _, e := range entries {
+			if e.IsDir() {
+				out = append(out, filepath.Join(root, "app", layer, e.Name()))
 			}
 		}
-		if bad > 0 {
-			fmt.Fprintf(os.Stderr, "kratos-gen: %d 处不一致\n", bad)
-			os.Exit(1)
-		}
-		fmt.Println("kratos-gen: OK（app/{service,interface} 骨架与模板一致）")
-		return
 	}
+	return out, nil
+}
 
-	if *name == "" {
-		fmt.Fprintln(os.Stderr, "--name 必填（或用 --check-all）")
-		os.Exit(1)
+func runSQLC(root string) error {
+	dirs, err := appDirs(root)
+	if err != nil {
+		return err
 	}
-	if err := validateName(*name); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
-	}
-	t := *typ
-	// 只给 --name 不给 --type 时按名字推断接入层类型，避免 storefront 被当成 service 去找路径。
-	if at, isAccess := accessType(*name); isAccess && t == "service" {
-		t = at
-	}
-	if _, isAccess := accessType(t); !isAccess && t != "service" {
-		fmt.Fprintf(os.Stderr, "--type 只能是 service|storefront|staff，收到 %q\n", t)
-		os.Exit(1)
-	}
-	if *doCheck {
-		http, grpc, ok := portsFromConfig(*root, layerFor(t), *name)
-		if !ok {
-			http, grpc = *httpPort, *grpcPort
+	for _, d := range dirs {
+		if _, err := os.Stat(filepath.Join(d, "sqlc.yaml")); err != nil {
+			continue
 		}
-		if n := check(*root, *name, t, *module, http, grpc, grown(*root)[*name]); n > 0 {
-			os.Exit(1)
+		rel, _ := filepath.Rel(root, d)
+		fmt.Printf("===========> sqlc generate %s\n", rel)
+		if err := runCommand(d, "sqlc", "generate"); err != nil {
+			return err
 		}
-		fmt.Printf("kratos-gen: %s OK\n", *name)
-		return
 	}
-	if err := generate(*root, *name, t, *module, *httpPort, *grpcPort); err != nil {
-		fmt.Fprintln(os.Stderr, "生成失败:", err)
-		os.Exit(1)
+	return nil
+}
+
+func runWire(root string) error {
+	dirs, err := appDirs(root)
+	if err != nil {
+		return err
 	}
+	for _, d := range dirs {
+		if _, err := os.Stat(filepath.Join(d, "internal", "wire", "wire.go")); err != nil {
+			continue
+		}
+		rel, _ := filepath.Rel(root, d)
+		fmt.Printf("===========> wire %s\n", rel)
+		if err := runCommand(d, "wire", "./internal/wire"); err != nil {
+			return err
+		}
+	}
+	return nil
 }

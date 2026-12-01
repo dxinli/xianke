@@ -9,6 +9,8 @@ lint:
   except:
     - PACKAGE_VERSION_SUFFIX
     - SERVICE_SUFFIX
+    # 错误码的 reason 直接用 STORE_NOT_FOUND（客户端按它分支），不加枚举名前缀
+    - ENUM_VALUE_PREFIX
 breaking:
   use:
     - FILE

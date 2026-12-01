@@ -1,17 +1,14 @@
 # 生成物与契约门禁。生成顺序固定：脚手架校验 → proto → sqlc → wire。
 .PHONY: gen.run gen.kratos gen.buf gen.sqlc gen.wire buf.breaking
 
-gen.run:
-	@$(MAKE) gen.kratos
-	@$(MAKE) gen.buf
-	@$(MAKE) gen.sqlc
-	@$(MAKE) gen.wire
+gen.run: toolchain
+	@$(GO) run ./tools/kratos-kit gen --repo
 
 gen.kratos gen.buf gen.sqlc gen.wire: toolchain
 
 gen.kratos:
-	@echo "===========> kratos-gen --check-all"
-	@$(GO) run ./tools/kratos-gen --check-all
+	@echo "===========> kratos-kit gen --check-all"
+	@$(GO) run ./tools/kratos-kit gen --check-all
 
 gen.buf:
 	@echo "===========> buf generate"
