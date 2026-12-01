@@ -5,8 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	kerrors "github.com/go-kratos/kratos/v3/errors"
-
 	"github.com/dxinli/xianke/pkg/scope"
 )
 
@@ -20,7 +18,7 @@ func (f *fakeReader) GetStore(context.Context, scope.Scope, string) (*Store, err
 }
 
 func TestStoreUsecase_PassesDownstreamError(t *testing.T) {
-	want := kerrors.NotFound("STORE_NOT_FOUND", "门店不存在")
+	want := errors.New("downstream failure")
 	uc := NewStoreUsecase(&fakeReader{err: want})
 	_, err := uc.GetStore(context.Background(), scope.Scope{StoreIDs: []string{"S001"}}, "S001")
 	if !errors.Is(err, want) {
