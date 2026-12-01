@@ -16,10 +16,14 @@ var ErrStoreNotFound = errors.New("biz: store not found")
 type StoreStatus string
 
 const (
-	StoreStatusOpen    StoreStatus = "open"
+	// StoreStatusOpen 营业中。
+	StoreStatusOpen StoreStatus = "open"
+	// StoreStatusResting 休息中。
 	StoreStatusResting StoreStatus = "resting"
-	StoreStatusPaused  StoreStatus = "paused"
-	StoreStatusClosed  StoreStatus = "closed"
+	// StoreStatusPaused 暂停营业。
+	StoreStatusPaused StoreStatus = "paused"
+	// StoreStatusClosed 已打烊。
+	StoreStatusClosed StoreStatus = "closed"
 )
 
 // Store 是门店主数据。
