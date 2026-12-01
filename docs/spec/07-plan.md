@@ -23,11 +23,11 @@
 | 1 | 目录 | `app/{service,interface}/<svc>/`、`api/<svc>/v1/`、`clients/*`、`clients/packages/*`、`pkg/`、`tools/`、`deploy/`、`docs/` 齐备 | `ARCH-repo-01` |
 | 2 | Go 模块 | 根 `go.mod` 唯一；`depguard` 三条规则可执行且违规即红 | `ARCH-repo-02` |
 | 3 | 构建入口 | 根 `Makefile` 转发到 `script/make-rules/*.mk`，自动发现 `app/service/*/` 与 `app/interface/*/`；每个单元 `Makefile` 仅一行 `include ../../../script/make-rules/unit.mk` | `ARCH-repo-03` |
-| 4 | 服务骨架 | `tools/kratos-kit gen --name <svc>` 生成全量分层骨架：`cmd/main.go`、`configs/`、`internal/{conf,server,service,biz,wire}`（service 另有 `data` 与 `grpc.go`；接入层另有 `internal/data/client.go`），可起可停，无 `domain`/`model`；`data` 暂不进 wire 图，随首个仓储端口接图 | ADR-0021/0023/0093 |
+| 4 | 服务骨架 | `tools/kratos-kit gen --name <svc>` 生成全量分层骨架：`cmd/main.go`、`configs/`、`internal/{conf,server,service,biz,wire}`（service 另有 `data` 与 `grpc.go`；接入层另有 `internal/data/client.go`），可起可停，无 `domain`/`model`；`data` 暂不进 wire 图，随首个仓储端口接图（`conf` 当前为手写 `conf.go`；`conf.proto` 与 `buf.gen.config.yaml` 属 S1 目标） | ADR-0021/0023/0093 |
 | 5 | 契约 | `api/<svc>/v1/*.proto` + buf 配置（lint/breaking + 生成 Go/TS/validate/openapi），生成物入库且 `make gen && git diff --exit-code` 绿 | ADR-0002 |
 | 6 |接入层 | `storefront`（C 端）与 `staff`（后台/门店/骑手）两个部署单元，各自二进制 | ADR-0019 |
-| 7 | 迁移 | `app/service/<svc>/migrations/` 由 goose 驱动，迁移是发布独立步骤，不在应用启动里跑 | ADR-0024 |
-| 8 | 数据访问 | sqlc 配置指向 goose 迁移目录；七条写路径白名单留手写 pgx 位置 | ADR-0022 |
+| 7 | 迁移 | 至少 `platform` 的 `app/service/<svc>/migrations/` 由 goose 驱动；其余服务随切片补，迁移是发布独立步骤，不在应用启动里跑 | ADR-0024 |
+| 8 | 数据访问 | sqlc 配置指向 goose 迁移目录（S0 至少 `platform`）；七条写路径白名单留手写 pgx 位置 | ADR-0022 |
 | 9 | 运行 | `deploy/compose/` 起 PG + Redis + 健康检查；单机可跑通一条 RPC | `ARCH-topo-01` |
 | 10 | 门禁 | CI 八项（含 `make docs-check`）在骨架阶段即可全绿 | ADR-0035 |
 
@@ -53,6 +53,8 @@
 **S1 最小交易闭环**
 服务：`platform` 骨架（账号/角色/权限点/配置中心/字典/审计/审批）→ `fulfillment`（门店、营业状态、时段模板、设备绑定）→ `catalog`（SPU/SKU、门店可售、价格与 `price_version`、运费规则）→ `trade`（`Price`、`preview_token`、下单、`payment` 沙箱、订单三维状态机、库存条件更新、`slot_capacity` 预占）→ `fulfillment`（拣货任务、核销码）→ `接入层`（`storefront` 下单链路 + `staff` 最小三域）。
 后台三域：配置与权限（含 CSV 导入）、订单处理（只读 + 动作按钮）、门店作业监控。
+
+错误码：S1 为 `platform`/`fulfillment`/`catalog`/`trade`/`storefront` 各建 `api/<svc>/v1/error_reason.proto`（`fulfillment` 已有）；`member` 随 S3；共享 reason 靠透传，不复制（ADR-0094）。
 端：小程序（登录/实名/浏览/加购最小集/下单/支付/订单列表/核销码）、门店 Android（登录/待拣/拣货/核销/打印小票）。
 验收：staging 跑通「导入门店与商品 → 开城 → 预览 → 下单 → 沙箱支付 → 拣货 → 核销」，订单终态可见，库存与账本对得上。
 已知取舍：退款走渠道后台人工（S2 补），配送只做「自提 + 门店自送」（S4 接骑手）。
@@ -66,7 +68,7 @@
 验收：预算耗尽自动停用并告警；积分过期写支出且每日断言通过；叠加规则在预览与下单两处一致。
 
 **S4 多城市与外卖**
-城市与区域、门店围栏、配送调度（打分/指派/改派/异常工单）、骑手 H5 与日结、时段双容量 `min(人力, 运力)`、开城剧本全流程 + 灰度四档。
+城市与区域、门店围栏、配送调度（打分/指派/改派/异常工单）、骑手 H5 与日结、时段双容量 `min(人力容量 × slot.capacity_factor, 运力容量)`、开城剧本全流程 + 灰度四档。
 验收：开城剧本全跑；档位推进四数达标；降级开关演练一次。
 
 **S5 长尾与留缝**
@@ -88,9 +90,10 @@
 S0 落地与偏差（不回改历史切片，只记事实）：
 
 - 工具链不装系统：全部生成器与 golangci-lint（版本见 `mise.toml`）由 mise 装进自己的数据目录，一条命令可复现：`make setup`（`make toolchain` 只校验）；Go 不在 mise 里，版本由 `go.mod` 的 `toolchain` 行决定（当前 1.27.4），`make setup` 校验其与 go.mod 一致。CI 用 `jdx/mise-action` 读 `mise.toml` 并缓存已装工具，Go 仍由 `actions/setup-go` 按 `go.mod` 安装，版本不另写。根 `Makefile` 把 mise 管理的工具目录拼进 `PATH`，并导出 `GOPROXY=https://goproxy.cn,direct`（本机 `proxy.golang.org` 不可达）。
-- 十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `script/make-rules/unit.mk` + 每个单元一行 include ✔、五段骨架与八个 `cmd/`（五服务 + 两个接入）可起可停 ✔、buf 配置（lint/breaking + Go/TS/validate/openapi）与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`app/service/<svc>/migrations/` 由 goose 驱动 ✔、sqlc 指向迁移目录 ✔（写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
+- 十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `script/make-rules/unit.mk` + 每个单元一行 include ✔、五段骨架与七个 `cmd/`（五服务 + 两个接入）可起可停 ✔、buf 配置（lint/breaking + Go/TS/validate/openapi）与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`platform` 的 `migrations/` 由 goose 驱动 ✔、`platform` 的 sqlc 指向迁移目录 ✔（其余服务随切片补；写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
 - **生成器补全分层（2026-11-30）**：`tools/kratos-kit gen --name` 原先（kratos-gen 时期）只出 5 个文件（proto/Makefile/cmd/configs/compose），`internal` 全靠手写；现已对齐参考实现补全 `conf`/`biz`/`service`/`server`/`wire`（service 加 `data` 与 `grpc`，接入层加 `client`），并用它重建了 `trade`/`catalog`/`fulfillment`/`member`/`storefront`/`staff` 六个单元。
 - **脚手架晚于骨架**：S0 最初几个服务是手写的，`tools/kratos-kit gen --name` 在 S0 末尾才落地（三分型 `service|storefront|staff`，`--check-all` 逐字节比对模板）。已用它补齐 `api/{trade,catalog,fulfillment,member}/v1` 占位契约与 `deploy/compose/services/*.yml`；`platform` 因先长出 `data`/`biz` 记入 `tools/kratos-kit/grown.txt`（只校验存在）。此后新服务必须先过生成器。
+- **配置生成未落地**：`internal/conf/conf.proto`、`buf.gen.config.yaml`、`tools/configgen` 与各服务 `configs/schema.yaml` 均未实现；当前每个单元是手写 `internal/conf/conf.go` + `configs/config.yaml`。按 ADR-0023 列为 S1 目标，与 `10-config.md` 状态行一致。
 - `depguard` 三条的落法：两条（`pkg/**` 不 import `app/**`；`app/**` 不 import `tools/**`）在 `.golangci.yml`；跨服务一条（`app/<layer>/<svc>/**` 不 import 兄弟 `app/*/*/internal/**`）由 `script/boundary-check.sh` 执行——depguard 无法在规则里区分「自身服务」与「兄弟服务」。`make lint` 同时跑二者。
 - 时长配置用字符串（`"1s"`/`"30m"`）承载并在 `conf` 里解析：Kratos 默认解码器不认 `durationpb` 的字符串形式。
 - 环境变量只注入秘密项（当前仅 `XIANKE_DATA_DATABASE_SOURCE`）：Kratos 的 `env` source 把变量名当扁平 key（按 `.` 切分），映射不到嵌套配置，故在 `cmd/main.go` 显式覆盖。

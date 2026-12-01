@@ -17,7 +17,7 @@
 - **业务形态**：单商户自营（无 `merchant_id`、不分账、单一收款主体）。三端 = 微信/支付宝小程序、门店 Android 作业端、骑手 H5，加运营后台（桌面 Web）。
 - **ARCH-repo-01** `MUST`：monorepo、单 `go.mod`；服务边界由 `depguard` 规则焊死，跨服务只能经 `api/` 与 `pkg/`。
 - **ARCH-topo-01** `MUST`：同城 2 AZ、2 台云主机跑 Docker Compose；应用层双活、PostgreSQL 单主；PG/Redis/MQ 云托管，不自建。
-- **ARCH-auth-01** `MUST`：库存与时段只靠 PG 条件更新在本地事务里保证零超卖；券预占是**唯一**跨服务写；其余跨服务只经接口与事件（outbox，至少一次 + 聚合版本）。
+- **ARCH-auth-01** `MUST`：库存与时段只靠 PG 条件更新在本地事务里保证零超卖；券预占是唯一需要分布式预占/补偿的跨服务写；其余跨服务只经接口与事件（outbox，至少一次 + 聚合版本）。
 - **ARCH-deg-01** `MUST`：价格、库存、下单任一不可用时**禁止下单**；`MUST NOT` 降级成「能下单但价格/库存不准」（ADR-0028）。
 - **ARCH-ctx-02** `MUST`：容量基线与压测口径以 [`02-nfr.md`](./02-nfr.md)（`NFR-cap-*`）为准；基线变更必须同步压测数据量级与 `docs/runbook.md` OP-scale。
 - **合规与保留期**：保留期与数据分级见 [`09-security.md`](./09-security.md) 的 `SEC-data-01`–`SEC-data-03` 与 [`02-nfr.md`](./02-nfr.md) 的 `NFR-ret-01`；预付卡发行、发票 P1 的归属见 `docs/agents/rules/engineering-and-ops.md`「首发范围」。
@@ -115,7 +115,7 @@
 | 库存数量与批次 | `trade` | `trade` | `available`/`locked`/`stock_batch`；`stock_ledger` 追加（ADR-0062） |
 | 盘点/报损/入库单 | `fulfillment` | `fulfillment` | 作业单据；落账只经 `trade.AdjustStock`（ADR-0062） |
 | 收款主体与商户号 | `trade` | `trade` | 单主体 + 备用；路由只按渠道×金额档，不按城市拆（ADR-0063） |
-| 时段实例与容量 | `trade` | `trade` | 模板在 `fulfillment`；容量按 门店×日期×时段×类型；下单预占（ADR-0066）；可承诺量 = min(人力, 运力)、任一 0 关闭（ADR-0066） |
+| 时段实例与容量 | `trade` | `trade` | 模板在 `fulfillment`；容量按 门店×日期×时段×类型；下单预占（ADR-0066）；可承诺量 = min(人力容量 × `slot.capacity_factor`, 运力容量)、任一 0 关闭（ADR-0066） |
 | 客户端错误与版本分布 | `platform` | `platform` | 签名聚合与门禁判据；回滚走前端通道，不依赖后端（ADR-0067） |
 | 渠道适配与状态映射 | `trade` | `trade` | 七方法窄端口；未知状态「待确认」；查单补偿参数化（ADR-0068） |
 | 审计记录 | 各服务写自己的 `audit_log` | 各服务 | 同事务写入；`platform.audit_index` 只做汇总索引（ADR-0069） |
@@ -137,7 +137,7 @@
 | 支付密码 | `member` | `member` | 首发只做设置/修改/找回；校验随购物卡 P1（ADR-0085） |
 | 购物车 | `trade` | `trade` | 服务端为准 + 匿名态；不存价格；限购两处校验（ADR-0086） |
 | 批量改价 | `catalog`（`store_sku_price`） | `catalog` | ≤200 SKU、审批 + 定时生效 + 可回滚；退款等仍禁批量（ADR-0087） |
-| 券发放与叠加 | `member` | `member` | 四渠道共用发行入口；一单 1 商品券 + 1 运费券；过期写支出不延期；整单退返原券、部分退返等值券（ADR-0076） |
+| 券发放与叠加 | `member` | `member` | 四渠道共用发行入口；一单 1 商品券 + 1 运费券；过期写支出不延期；整单退未过期返原券、已过期返等值券；部分退返等值券（ADR-0076） |
 | 看板指标与报告 | `platform`（`metric_def`/`metric_daily`/报告） | `platform` | 固定 13 指标三层；权限点 + 数据范围；阈值告警不建模型；周报月报两张；口径只增版本（ADR-0077） |
 | 送货单与服务费 | `trade` | `trade` | 独立单据只收服务费；不锁库存不占时段；配送复用履约任务（ADR-0078） |
 | 缺货替换 | `trade` + `fulfillment` | `trade` | 推送确认、只换同价或更低价、超时退款（ADR-0075） |
@@ -155,10 +155,10 @@
 3. 返回 `PriceResult` + `preview_token`（Redis，10 分钟，一次性）。
 4. 用户点「提交订单」：`trade.Submit` 校验 token 未过期、价格版本未变、券/库存/时段可用（**不重算金额**）。
 5. 单事务内：锁库存（`UPDATE ... WHERE available >= n`）→ 占时段 → 调 `member.Lock` 预占券 → 写订单/行/优惠分摊明细/状态日志 + outbox。
-6. 调支付渠道下单 → 返回支付参数；回调经 `接入层` 验签后进 `trade`，按渠道 `transaction_id` 唯一索引幂等，`Transition` 10 → 20。
-7. 支付成功事件 → `member` 发券/积分/成长值（各自幂等键：订单号 + 权益类型）、`fulfillment` 生成拣货任务。
+6. 调支付渠道下单 → 返回支付参数；回调经 `接入层` 验签后进 `trade`，按渠道 `transaction_id` 唯一索引幂等，`Transition` 10 → 20，并写支付成功 outbox 事件。
+7. 支付成功事件 → `member` Confirm 预占券（幂等键：订单号 + 券实例）、`fulfillment` 生成拣货任务；积分/成长值在订单进 `50 已完成` 后异步入账（各自幂等键：订单号 + 权益类型）。
 
-失败路径：token 过期或版本变化 → 拒绝并要求重新确认；锁库存失败 → 下单失败（**不许超卖**）；券预占失败 → 回滚本地事务（券是唯一跨服务写，超时由 TTL 回收兜底）。
+失败路径：token 过期或版本变化 → 拒绝并要求重新确认；锁库存失败 → 下单失败（**不许超卖**）；券预占失败 → 回滚本地事务（券是唯一需要分布式预占/补偿的跨服务写，超时由 TTL 回收兜底）。
 
 ### 5.2 履约作业
 

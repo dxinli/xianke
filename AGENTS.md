@@ -9,7 +9,7 @@
 - 后端 Go + Kratos v3；五个服务 `trade`/`catalog`/`fulfillment`/`member`/`platform` + 接入层两个部署单元 `storefront`/`staff`。PostgreSQL 是唯一权威库，Redis 只放可丢数据，RocketMQ 承载领域事件。
 - 仓库形态、服务边界、技术栈见 @docs/agents/rules/delivery-and-repo.md；数据权威表见 `docs/spec/01-architecture.md` 的 `ARCH-auth-02`。
 - **单人 + AI 长期维护**：任何设计必须能由一个人部署、回滚、排查；每引入一个可独立部署单元，要能回答「它换来了什么、一个人怎么运维它」。
-- 当前阶段：**S0 骨架已落地**（`make gen`/`build`/`lint`/`docs-check` 绿；五个服务 + 两个接入可起可停、有 `/healthz`），正在进入 S1 最小交易闭环。`docs/adr/` 0001–0095 是决策理由库（索引在 `docs/adr/README.md`），`docs/spec/` 是系统级规格（分层规则见 `docs/spec/README.md`），`GLOSSARY.md` 是术语表，`docs/需求文档.md` 是需求源（v2.3.28）。
+- 当前阶段：**S0 骨架已落地**（`make gen`/`build`/`lint`/`docs-check` 绿；五个服务 + 两个接入可起可停、有 `/healthz`），正在进入 S1 最小交易闭环。`docs/adr/` 0001–0097 是决策理由库（索引在 `docs/adr/README.md`），`docs/spec/` 是系统级规格（分层规则见 `docs/spec/README.md`），`GLOSSARY.md` 是术语表，`docs/需求文档.md` 是需求源（v2.3.29）。
 
 ## 常用命令
 
@@ -54,7 +54,7 @@ make docs-check                    # 文档一致性：ADR 编号/索引/引用/
 3. 库存扣减只能是 PG 条件更新；**禁止「先 SELECT 再 UPDATE」**；Redis 丢数据不得造成超卖或资损。
 4. 生产禁止直接跑 SQL 改业务数据；人工干预只走注册过的运维动作（幂等键 + 二次确认 + 审计）。
 5. 每条后台查询第一个参数是 `scope`（`store_id = ANY($n)`）；漏传 scope 编译不过，不用 RLS。
-6. 每个对外方法必须声明权限点，**漏声明 = 默认拒绝**；授权只有 `platform_admin` 能做，且禁止自授权。
+6. 每个对外方法必须声明权限点（公开端点显式 `perm: public`），**漏声明 = 默认拒绝**；授权只有 `platform_admin` 能做，且禁止自授权。
 7. 七条写路径白名单必须手写 pgx 并检查受影响行数；其余读写用 sqlc 生成。
 8. 状态枚举值只加不删不改名；生成物入库，CI 跑 `make gen && git diff --exit-code`。
 9. 契约只增不破（只有 v1）；错误 reason 由 proto enum 生成、只增不改，禁止对外手写 reason 字符串；文案键只用于非错误文案。

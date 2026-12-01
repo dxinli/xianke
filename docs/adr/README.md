@@ -10,7 +10,7 @@
 
 | ADR | 一句话 |
 | --- | --- |
-| [0001](./0001-service-boundaries.md) | 五服务 + 库存时段归 trade，券预占是唯一跨服务写 |
+| [0001](./0001-service-boundaries.md) | 五服务 + 库存时段归 trade，券预占是唯一需分布式预占/补偿的跨服务写 |
 | [0002](./0002-http-boundary-and-contract.md) | 不引网关产品：nginx + Go 接入层；proto-first |
 | [0003](./0003-events-and-timers.md) | PG outbox + 定时表，不用 MQ 延迟消息做业务超时 |
 | [0004](./0004-runtime-topology.md) | 2 台云主机 Compose，应用双活、库单主 |
@@ -29,7 +29,7 @@
 | [0017](./0017-miniapp-capability-adapter.md) | 能力接口 + 两套实现 + lint 焊死 |
 | [0018](./0018-store-offline-local-model.md) | 门店本地只存作业最小投影 |
 | [0019](./0019-access-layer-scope.md) |接入层（`storefront`/`staff`）不做「是否允许」判断 |
-| [0020](./0020-config-schema.md) | 配置五类键 + 每服务 schema 汇总生成，禁止表达式 |
+| [0020](./0020-config-schema.md) | 配置标量键五类 + 结构化配置表（0097），schema 汇总生成，禁止表达式 |
 | [0021](./0021-monorepo-layout.md) | 单 module 大仓，`app/`+`api/`+`clients/`，depguard 焊边界 |
 | [0022](./0022-data-access-sqlc-and-raw-sql.md) | sqlc 生成读/CRUD，七条写路径手写 pgx |
 | [0023](./0023-codegen-policy.md) | 只生成七类，生成物入库 + 漂移检测 |
@@ -44,7 +44,7 @@
 | [0032](./0032-client-realtime-polling.md) | 门店 15s、骑手 10s 轮询；派单超时短信兜底，不建长连接 |
 | [0033](./0033-search-in-postgres.md) | 搜索在 PG 内做（pg_trgm），不引搜索引擎 |
 | [0034](./0034-client-contract-copy-and-telemetry.md) | 错误码生成、文案下发、埋点走自建通道 |
-| [0035](./0035-testing-and-ci-gates.md) | 三层测试连真 PG，k6 压测，CI 七项门禁 |
+| [0035](./0035-testing-and-ci-gates.md) | 三层测试连真 PG，k6 压测，CI 八项门禁 |
 | [0036](./0036-observability-stack.md) | 观测自建一套、独立 compose project，生产 tracing 1% 采样 |
 | [0037](./0037-store-sync-contract.md) | 门店端只走增量拉取、统一 staff，设备绑定即登录 |
 | [0038](./0038-payment-and-refund-model.md) | 支付单/退款单独立建表，0 元单也走状态机 |
@@ -74,18 +74,18 @@
 | [0062](./0062-inventory-batches-stocktake-and-loss.md) | 库存与批次归 trade；单据归 fulfillment；FEFO；盲盘不冻结；临期只出待办 |
 | [0063](./0063-single-merchant-business-model.md) | 单商户自营；不分账；单一收款主体；不给外部账号；无存量迁移 |
 | [0064](./0064-security-baseline.md) | 对象级两道校验（scope+归属）；404 不 403；参数化与白名单；开放接口 HMAC 防重放；掩码与明文导出审批 |
-| [0065](./0065-capacity-and-data-scale.md) | 首年 3 城 50 店；订单表不分区、有界靠归档；压测按一年 1/4 预置；扩容先代码后机器 |
+| [0065](./0065-capacity-and-data-scale.md) | 首年 5 城 100 店；订单表不分区、有界靠归档；压测按一年 1/4 预置；扩容先代码后机器 |
 | [0066](./0066-slot-capacity-and-reservation.md) | 模板归 fulfillment、实例容量归 trade；下单预占；满不候补；容量独立于限流；承诺时间只展示 |
 | [0067](./0067-client-stability-and-error-reporting.md) | 错误复用埋点通道、签名聚合；四条前端放量门禁；回滚不依赖后端；只收五个性能数 |
 | [0068](./0068-payment-channel-contract.md) | 渠道端口七个方法；未知状态→待确认；查单补偿；到账口径不承诺实时；账单解析容错 |
 | [0069](./0069-audit-and-operation-trail.md) | 审计白名单全覆盖、服务内同事务写；每服务 audit_log + platform 索引；DB 权限防改；三个查询入口 |
 | [0070](./0070-enum-and-dictionary-governance.md) | 状态类 DB ENUM、运营码表用表；只加不删不改名；字典带版本下发；废弃值灰显不改写 |
 | [0071](./0071-finance-close-and-revenue-recognition.md) | 完成时确认收入、运费单列；退款双口径与跨期红冲；费用成本单列；月度冻结；错账次月调整 |
-| [0072](./0072-shipping-fee-rules.md) | 门店级运费规则表（距离档/起送价/免运费门槛）；运费进快照不分摊；超重按重量档；只有免运费券可抵（门槛基数已改，见 ADR-0072） |
+| [0072](./0072-shipping-fee-rules.md) | 门店级运费规则表（距离档/起送价/免运费门槛）；运费进快照不分摊；超重按重量档；只有免运费券可抵（门槛基数=商品金额+打包费，不减券与积分） |
 | [0073](./0073-roles-and-permission-matrix.md) | 八个固定角色 + 操作级权限点 + 范围实例；`perm_def` 只增不改；高敏操作声明最小角色集；禁自授权；不引 casbin |
 | [0074](./0074-admin-console-information-architecture.md) | 后台按任务组织九个域、清单即 RPC/权限点验收；列表固定形态；详情聚合 + 动作按钮；高危禁批量；只做桌面 Web |
-| [0075](./0075-picking-and-redemption.md) | 支付成功即生成一单一任务、不做波次；货位序拣货；行级短拣不给替代品；自提扫码核销、配送单不编码；超时只提醒建工单不自动取消 |
-| [0076](./0076-coupon-issuance-and-stacking.md) | 四渠道共用发行入口；一单两槽（商品券 + 运费券）不叠加；过期前 3 天提醒且不延期不补发；全额退才返券；发行量以 PG 条件更新为准 |
+| [0075](./0075-picking-and-redemption.md) | 支付成功即生成一单一任务、不做波次；货位序拣货；行级短拣，用户可选同价或更低价替换；自提扫码核销、配送单不编码；超时只提醒建工单不自动取消 |
+| [0076](./0076-coupon-issuance-and-stacking.md) | 四渠道共用发行入口；一单两槽（商品券 + 运费券）不叠加；过期前 3 天提醒且不延期不补发；整单退原券（已过期返等值券）、部分退等值券；发行量以 PG 条件更新为准 |
 | [0077](./0077-dashboard-metrics-and-reports.md) | 固定 13 指标集团/城市/门店三层 + 5 个准出硬门禁；权限点 + 数据范围决定可见层；阈值告警替代异常检测；只有周报与月报；口径只增版本历史不重算 |
 | [0078](./0078-delivery-note-and-service-fee.md) | 送货单是独立单据、只收服务费、不锁库存不占时段；服务费纯函数 + 快照；配送复用履约任务；退费按节点分档 |
 | [0079](./0079-out-of-stock-substitution.md) | 已并入 ADR-0075（编号保留以维持引用） |
@@ -106,3 +106,4 @@
 | [0094](./0094-error-model-kratos-v3-official.md) | 错误模型回 Kratos v3：每服务朴素 ErrorReason enum + 调用点 helper；reason=业务身份、code=HTTP 状态、message=文案；删生成器/选项/vendor/数字码/message_key |
 | [0095](./0095-data-naming-and-lifecycle-conventions.md) | 表名单数、保留字加服务前缀、主键 IDENTITY；跨服务存不可变 ID；不软删；主库不设只读报表角色；比率 numeric(6,4) |
 | [0096](./0096-inbound-timeout-and-retry.md) | 入站超时 3s/10s、同幂等键最多 2 次；可重试 = 429/5xx + Retry-After，带 reason 的 4xx 不可重试；与出站 ADR-0028 分开 |
+| [0097](./0097-structured-config-tables.md) | 配置两类形态：标量键沿用五类；多行/多维规则落服务侧结构化表，配置中心只存版本指针；禁自由 JSON |

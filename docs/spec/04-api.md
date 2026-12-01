@@ -12,11 +12,11 @@
 ## 1. 定义与生成
 
 - **API-def-01** `MUST`：接口先写 proto（`api/<svc>/v1/`），再生成服务端与客户端；`MUST NOT` 手写路由或手写 HTTP 结构体（ADR-0002）。
-- **API-def-02** `MUST`：一个 `.proto` 只声明一个 `service`，且该 `service` 的全部方法都在同一个文件里（protoc 不允许 `service` 跨文件）；端点按资源拆分时拆成多个 `service`（如 `OrderService`、`RefundService`），`MUST NOT` 单文件承载全服务端点。
+- **API-def-02** `MUST`：一个 `.proto` 只声明一个 `service`，且该 `service` 的全部方法都在同一个文件里（protoc 不允许 `service` 跨文件）；端点按资源拆分时拆成多个 `service`（如 `OrderService`、`RefundService`），`MUST NOT` 单文件承载全服务端点。纯枚举文件（如 `error_reason.proto`）不声明 `service`，不受此条约束。
 - **API-def-03** `MUST`：HTTP 映射显式声明（`google.api.http`），路径 `/v1/<resource>`，动作型 RPC 用 `:verb` 后缀（如 `/v1/orders/{order_no}:cancel`）。
 - **API-def-04** `MUST`：请求/响应消息不复用领域内部结构；字段命名与 `GLOSSARY.md` 对齐，`MUST NOT` 出现同义异名（`store_id` vs `shop_id`）。
 - **API-gen-01** `MUST`：生成物入库，CI 跑 `make gen && git diff --exit-code`；生成失败的 proto 视为未提交。
-- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分三个模板由 `kratos-kit` 依次串联——`buf.gen.yaml`（Go/gRPC/HTTP/TS）、`buf.gen.validate.yaml`（validate，跳过纯枚举文件）、`buf.gen.openapi.yaml`（只取接入层 `api/storefront`、`api/staff`，`inputs.paths` 白名单）；破坏性变更 CI 阻断（ADR-0002、ADR-0023）。
+- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分三个模板由 `kratos-kit` 依次串联——`buf.gen.yaml`（Go/gRPC/HTTP/TS）、`buf.gen.validate.yaml`（validate，跳过纯枚举文件）、`buf.gen.openapi.yaml`（只取接入层 `api/storefront`、`api/staff`，`inputs.paths` 白名单）；破坏性变更 CI 阻断（ADR-0002、ADR-0023）。启动配置的 `buf.gen.config.yaml` 属 S1 目标（ADR-0023），当前只有上述三个模板。
 - **API-gen-03** `MUST`：客户端类型只从 `clients/packages/types` 取，`MUST NOT` 各端手抄接口结构。
 
 ## 2. 错误码
@@ -30,22 +30,25 @@
 ## 3. 鉴权与请求头
 
 - **API-auth-01** `MUST`：用户侧令牌走 `Authorization: Bearer <opaque>`；后台请求由接入层（`staff` 部署单元，**不是独立 sidecar**）注入 `X-Scope`（签名 + 过期）与 `X-Request-Id`；`storefront` 与 `staff` 按调用方身份隔离，`MUST NOT` 互相代发（ADR-0002、ADR-0027）。
-- **API-auth-02** `MUST`：每个对外方法在 proto 注释里声明权限点（`perm: order.cancel`），并在代码里登记同一映射，两者不一致 CI 阻断；漏声明默认拒绝（ADR-0073）。**数据范围 `MUST NOT` 出现在请求体或 query**：后台方法的数据范围只来自签名 `X-Scope`，服务端把它作为 Repo 的第一个参数（ADR-0027、`09-security.md` SEC-authz-03）。
+- **API-auth-02** `MUST`：每个对外方法在 proto 注释里声明权限点（`perm: order.cancel`），并在代码里登记同一映射，两者不一致 CI 阻断；漏声明默认拒绝（ADR-0073）。公开端点（`/healthz`、回调、开放接口、S0 `ping`）必须显式声明 `perm: public` 或 `auth: signature` / `auth: appkey-hmac`，不得留空；其余漏声明默认拒绝。**数据范围 `MUST NOT` 出现在请求体或 query**：后台方法的数据范围只来自签名 `X-Scope`，服务端把它作为 Repo 的第一个参数（ADR-0027、`09-security.md` SEC-authz-03）。
 - **API-auth-03** `MUST`：`X-Request-Id` 贯穿接入层 → 服务 → 日志 → outbox → 审计，缺失由入口生成，`MUST NOT` 丢弃（`09-security.md` SEC-audit-03）。
 - **API-auth-04** `MUST`：客户端版本门禁在接入层统一校验（`min_version.<client>`），低于下限返回固定 `reason` + 升级引导（ADR-0043）。
 
 ## 4. 幂等与重试
 
-- **API-idem-01** `MUST`：幂等按调用方分三类，`MUST NOT` 一刀切——①用户侧写接口：请求体带 `idempotency_key`，PG 24h 去重、`(user_id, key)` 唯一，重复返回首次成功结果；②支付回调：不用本组件，靠渠道 `transaction_id` 唯一索引；③开放接口：用 `request_id`（ADR-0008、ADR-0055）。
-- **API-idem-02** `MUST`：客户端只对「同一个 `idempotency_key` + 可重试状态」重试，最多 2 次；可重试 = `429`/`5xx`（必须带 `Retry-After`），**带 `reason` 的 4xx 一律不可重试**；超时结果未知时 `MUST NOT` 换新幂等键重试（ADR-0008、ADR-0096）。
+- **API-idem-01** `MUST`：幂等按调用方分四类，`MUST NOT` 一刀切——①用户侧写接口：请求体带 `idempotency_key`，PG 24h 去重、`(caller_type='user', caller_id=user_id, key)` 唯一，重复返回首次成功结果；②后台/staff 写接口：同组件，`(caller_type='staff', caller_id=staff_id, key)` 唯一；③支付回调：不用本组件，靠渠道 `transaction_id` 唯一索引；④开放接口：用 `request_id`（ADR-0008、ADR-0055）。`scope` 只做授权，不进幂等键。
+- **API-idem-02** `MUST`：调用方只对「同一个 `idempotency_key` + 可重试状态」重试，最多 2 次；可重试 = `429`/`5xx`（必须带 `Retry-After`），**带 `reason` 的 4xx 一律不可重试**；超时结果未知时 `MUST NOT` 换新幂等键重试（ADR-0008、ADR-0096）。
 - **API-idem-03** `MUST`：入站截止时间由接入层强制——支付与退款类 10s、其余 3s；超时返回可重试错误（`504`/`503` + `Retry-After`）而非挂起（ADR-0096）。
 - **API-idem-04** `MUST`：幂等快照只对成功响应落盘（状态 + 响应体 + `code`）；业务拒绝 `MUST NOT` 落快照并立即释放占位，后续请求重新执行；同键并发时等待首个请求完结、返回同一结果。`idempotency_key` 由客户端生成，≤64 字符 `[A-Za-z0-9_-]`，服务端只校验格式、不解释语义（ADR-0008）。
+- **API-idem-05** `MUST`：后台/staff 写动作（退款审核、配置发布、授权、购物卡操作、运维动作）必须带 `idempotency_key`，按 `(staff_id, key)` 去重；运维动作复用注册表的幂等键，`MUST NOT` 以「人工点击一次」为幂等依据。
 
 ## 5. 分页、过滤与导出
 
 - **API-page-01** `MUST`：列表用 keyset 分页（`page_token` + `page_size`），`page_size` 默认 20、上限 100；`MUST NOT` 提供深 `OFFSET`。
 - **API-page-02** `MUST`：过滤参数白名单化（枚举/固定字段），排序字段与列名只走白名单（同 `pkg/querybuilder`），`MUST NOT` 接受任意字段名排序或过滤（ADR-0022）。
 - **API-page-03** `MUST`：导出阈值取配置 `export.sync_max_rows`（默认 5 万），`MUST NOT` 写死；超过走异步导出任务（创建返回 `job_id`、完成发站内消息、下载用 **15 分钟**签名链接直连对象存储，服务端不代理文件流量）；导出受 `scope` 约束并写审计；明文导出另需 `export_plain` 审批，CSV 每行末列 `__watermark`（`<export_id>:<staff_id>:<unix_ts>`）且首行带同信息注释（ADR-0031、`09-security.md` SEC-in-04 / SEC-in-08）。
+- **API-page-04** `MUST`：批量写统一返回 `200` + `results[]`，每项含 `index`、`ok`、`reason`（失败时）与 `data`（成功时）；部分成功不整体回滚，客户端按项重试；单次批量 ≤200 条，逐项按 `(batch_id, index)` 幂等。
+- **API-page-05** `MUST`：文件上传走三步——申请预签名（校验类型/大小/用途）→ 客户端直传对象存储 → `commit` 登记元数据；服务端不代理文件流；`commit` 按 `upload_id` 幂等，未 `commit` 的临时对象 24h 清理。
 
 ## 6. 限流
 
@@ -79,4 +82,4 @@
 
 ## 10. 条款索引
 
-`API-def-01..04` · `API-gen-01..03` · `API-err-01..05` · `API-auth-01..04` · `API-idem-01..04` · `API-page-01..03` · `API-lim-01` · `API-in-01` · `API-cb-01` · `API-ver-01..03`。共 29 条。
+`API-def-01..04` · `API-gen-01..03` · `API-err-01..05` · `API-auth-01..04` · `API-idem-01..05` · `API-page-01..05` · `API-lim-01` · `API-in-01` · `API-cb-01` · `API-ver-01..03`。共 32 条。

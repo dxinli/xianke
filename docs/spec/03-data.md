@@ -24,6 +24,9 @@
 - **DATA-name-04** `MUST`：金额 `bigint`（分）、比率 `numeric(6,4)`、时间 `timestamptz`；`MUST NOT` 用 `float`/`money` 类型。`numeric` 允许用于比率与展示/统计列，金额仍必须是整数分（ADR-0006、ADR-0095）。
 - **DATA-name-05** `MUST`：状态列用 DB `ENUM` 且只加不删不改名；运营码表（可配置的枚举）用表 + `label_key`，不用 ENUM（ADR-0070）。
 - **DATA-name-06** `MUST`：所有单据表保留 `store_id`、`city_id` 冗余列（下单时从门店快照写入）；后台查询的 `scope` 至少覆盖 `store_id`/`city_id`，SQL 用 `store_id = ANY($n)` / `city_id = ANY($n)`；品类范围用 `category_id = ANY($n)`（ADR-0027、ADR-0095）。
+- **DATA-name-07** `MUST`：同库外键命名 `<table>_<column>_fkey`，索引命名 `<table>_<cols>_idx`；跨服务引用不建外键（`DATA-name-03`）。外键默认 `ON DELETE RESTRICT`，需要级联时在迁移注释写明理由。
+- **DATA-name-08** `MUST`：`updated_at` 由应用在 `UPDATE` 时显式赋值（`updated_at = now()`），`MUST NOT` 用触发器；append-only 表没有 `updated_at`（`DATA-name-02`）。
+- **DATA-name-09** `MUST`：JSONB 只用于 `ext_json` 等显式扩展列，`MUST NOT` 用 JSONB 承载当前业务规则或可查询的业务字段；文本列在迁移注释写上限，超长截断由服务层负责。
 
 ## 3. 迁移
 
@@ -33,6 +36,7 @@
 - **DATA-mig-04** `MUST`：迁移会话设 `lock_timeout='3s'`、`statement_timeout='60s'`；大表索引 `CONCURRENTLY`，单独 review，需要时单独发布（ADR-0024）。
 - **DATA-mig-05** `MUST`：跨服务基准种子（配置键/支付渠道/字典/费率）进 `platform` 迁移；各服务码表进本服务迁移；两者幂等 upsert。演示/压测数据只放 `seed/<svc>/<env>.sql`，且只在 dev/staging 跑（ADR-0024）。
 - **DATA-mig-06** `MUST`：archive 库的 schema 也走迁移，源文件在 `app/service/<svc>/migrations/archive/`，入口 `make migrate-<svc>-archive`；归档表是主表的**裁剪版**（保留查询与对账必需列，丢大字段），不是同构复制（ADR-0025）。
+- **DATA-mig-07** `MUST`：迁移文件含 `CREATE INDEX CONCURRENTLY` 时首行必须是 `-- +goose NO TRANSACTION`；goose 事务模式下执行会直接失败（ADR-0024）。
 
 ## 4. 查询与写入
 
@@ -61,4 +65,4 @@
 
 ## 7. 条款索引
 
-`DATA-db-01..04` · `DATA-name-01..06` · `DATA-mig-01..06` · `DATA-q-01..05` · `DATA-keep-01..03`。共 24 条。
+`DATA-db-01..04` · `DATA-name-01..09` · `DATA-mig-01..07` · `DATA-q-01..05` · `DATA-keep-01..03`。共 28 条。

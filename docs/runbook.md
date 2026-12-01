@@ -66,7 +66,7 @@
 | 键 | 归属服务 | 生效方式 | 备注 |
 | --- | --- | --- | --- |
 | `svc_fee.strategy` / `.tiers` / `.card_discount` / `.launch_promo` | `trade` | 快照进 `delivery_note.fee_snapshot` | 纯函数 `ServiceFee` | 
-| `delivery.fee_tiers` / `delivery.free_threshold` / `delivery.max_distance` | `catalog`（规则表）+ `trade`（快照） | 门店级 `shipping_rule` | 落地为表，键是逻辑名（ADR-0072/0091） |
+| `delivery.fee_tiers` / `delivery.free_threshold` / `delivery.max_distance` | `catalog`（规则表）+ `trade`（快照） | 门店级 `shipping_rule` | 落地为表，键是逻辑名（ADR-0072/0097） |
 | `amount_packaging` | `catalog` | 门店级 | 与免运门槛基数同源 |
 | `slot.capacity_factor` / `slot.hold_minutes` | `trade` | 即时 | 可承诺量 = `min(人力 × factor, 运力)`（ADR-0066） |
 | `order.pay_timeout` | `trade` | 即时 | 超时取消任务读它 |
@@ -93,6 +93,8 @@
 | `archive.retention_days` | 各服务 | 即时 | 终态单据搬 archive |
 
 > 新增数值键必须同时补：默认值 + 范围 + Owner + 关联 ADR，否则 CI 失败（附录 E.1-2）。
+
+> **结构化逻辑键**：`svc_fee.tiers`、`delivery.fee_tiers`、`member.tier_threshold`/`.tier_discount`/`.free_shipping_times`/`.free_shipping_daily_times`、`parking.rule_table`/`.monthly_pass`、`newcomer.gift`、`goods.expiry_warn_days` 是多行/多维规则，配置中心只登记逻辑名，具体行落各服务结构化表（ADR-0097）；表带版本与生效时间，发布=写表+切指针，回滚=切回旧指针。
 
 ## 3. 定时任务清单（`OP-cron`）
 

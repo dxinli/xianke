@@ -77,4 +77,22 @@ done < <(grep -rhoE 'REQ-[A-Z0-9]+-[0-9]+' --include='*.md' --exclude-dir=scratc
 dup=$(grep -oE '\| REQ-[A-Z0-9]+-[0-9]+ \|' docs/spec/08-rtm.md | sort | uniq -d)
 [[ -z "$dup" ]] || err "08-rtm 重复 REQ: $dup"
 
+# 11) AGENTS.md 的 ADR 范围必须等于实际最大编号
+agents_max=$(grep -oE '0001[^0-9]{1,3}[0-9]{4}' AGENTS.md | head -1 | grep -oE '[0-9]{4}$')
+[[ -n "$agents_max" && "$agents_max" == "$max" ]] || err "AGENTS.md 的 ADR 范围 0001–${agents_max:-?} 与实际最大 $max 不一致"
+
+# 12) 条款计数必须与正文一致
+check_count() {
+  local file=$1 pat=$2 declared actual
+  declared=$(grep -oE '共 [0-9]+ 条' "$file" | tail -1 | grep -oE '[0-9]+')
+  [[ -z "$declared" ]] && return 0
+  actual=$(grep -oE "$pat" "$file" | sort -u | wc -l | tr -d ' ')
+  [[ "$declared" == "$actual" ]] || err "$file 声称 $declared 条，实际 $actual 条"
+}
+check_count docs/spec/03-data.md 'DATA-[a-z]+-[0-9]{2}'
+check_count docs/spec/04-api.md 'API-[a-z]+-[0-9]{2}'
+check_count docs/spec/09-security.md 'SEC-[a-z]+-[0-9]{2}'
+
+# 说明：索引一句话摘要、合并 ADR 的标题与数字需人工复核；脚本只查链接、stub 与上述机械项。
+
 if [[ $fail -eq 0 ]]; then echo "docs-check: OK（${#adrs[@]} 篇 ADR）"; else exit 1; fi

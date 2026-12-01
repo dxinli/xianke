@@ -15,7 +15,8 @@ export const file_staff_v1_error_reason: GenFile = /*@__PURE__*/
  * ErrorReason 是 staff（BFF）**自己做出**的业务拒绝原因。
  *
  * 下游服务返回的错误原样透传（reason/code/message 不改写，API-err-05），
- * 不要在这里重复定义；只有 BFF 在调用下游之前就拒绝时才用本枚举。
+ * 不要为下游错误另造同义条目；只有 BFF 在调用下游之前就拒绝时才用本枚举。
+ * BFF 自产错误与下游同名时（如 STORE_NOT_FOUND），按 ADR-0094 第 6 条视为同一契约。
  * 值只增不改名、编号不复用（ADR-0094）。
  *
  * @generated from enum staff.v1.ErrorReason

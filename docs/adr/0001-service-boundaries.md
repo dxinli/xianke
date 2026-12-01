@@ -2,7 +2,7 @@
 
 首发拆 5 个可独立部署的服务——`trade`（交易内核）、`catalog`（商品价格）、`fulfillment`（履约作业）、`member`（会员与营销）、`platform`（平台底座）——外加 HTTP 边界层。
 
-**库存与时段容量归 `trade`**：5.1 的下单事务是「锁库存 → 占时段 → 锁券 → 写订单与事件外发」，把库存与时段放在 `trade` 的同一个 PG 库里，零超卖才能用条件更新（`UPDATE ... WHERE available >= n`）在一个本地事务里证明。券的预占留在 `member`，以带 TTL 的 `Lock / Confirm / Release` 幂等接口参与下单——这是整条链路**唯一一处跨服务写**，失败由超时回收与对账兜底。
+**库存与时段容量归 `trade`**：5.1 的下单事务是「锁库存 → 占时段 → 锁券 → 写订单与事件外发」，把库存与时段放在 `trade` 的同一个 PG 库里，零超卖才能用条件更新（`UPDATE ... WHERE available >= n`）在一个本地事务里证明。券的预占留在 `member`，以带 TTL 的 `Lock / Confirm / Release` 幂等接口参与下单——这是整条链路**唯一一处需要分布式预占/补偿的跨服务写**，失败由超时回收与对账兜底。
 
 ## Considered Options
 
