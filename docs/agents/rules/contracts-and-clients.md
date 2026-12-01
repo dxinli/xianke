@@ -7,8 +7,7 @@
 - 小程序：`Capability` 接口 + 微信/支付宝两套实现，业务层只 import 接口；**页面禁止出现 `wx.` / `my.`**（lint 焊死）；能力差异表必须含「不支持时的降级行为」。见 `docs/adr/0017-miniapp-capability-adapter.md`。
 - 门店端离线只存作业最小投影（今日单摘要、拣货行、扫码结果、营业状态、设备），不缓存全量商品与订单；队列条目带 `local_seq` 与 `base_version`。见 `docs/adr/0018-store-offline-local-model.md`。
 -接入层只做取数、裁剪、拼装、鉴权前置与数据范围注入；**「是否允许」的判断必须在服务层**，服务端对接入层注入的条件再校验一次；导出走异步任务。见 `docs/adr/0019-接入层-scope.md`。
-- 配置只允许数值/开关/文案/阈值/名单五类键，schema 由代码声明并在启动时校验；禁止配置表达流程、规则顺序或表达式；灰度只按城市/门店/用户白名单命中；CI 断言引用的键都已注册。见 `docs/adr/0020-config-schema.md`。
-- 启动配置（DSN、依赖地址、日志级别）由 Kratos `config` 从 `configs/config.yaml` + 环境变量读一次；**业务配置键不从 yaml 读**，走 `platform` 配置中心 + 进程内快照，每 60 秒比对版本号、变了才重载，校验失败保留旧快照并告警。见 `docs/adr/0042-config-distribution.md`。
+- 客户端最低版本、文案 key、字典版本、灰度等业务配置只走 `platform` 配置中心与进程内快照，不由客户端或接入层另行维护；配置键形状、启动配置与业务配置的边界见 [`configuration.md`](./configuration.md)（ADR-0020 / ADR-0042）。
 
 ## 客户端实时性与交互
 

@@ -1,0 +1,198 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: xianke-api
+    version: 1.0.0
+paths:
+    /v1/catalog/ping:
+        get:
+            tags:
+                - Catalog
+            operationId: Catalog_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/catalog.v1.PingResponse'
+    /v1/fulfillment/ping:
+        get:
+            tags:
+                - Fulfillment
+            operationId: Fulfillment_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/fulfillment.v1.PingResponse'
+    /v1/member/ping:
+        get:
+            tags:
+                - Member
+            operationId: Member_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/member.v1.PingResponse'
+    /v1/platform/ping:
+        get:
+            tags:
+                - Platform
+            operationId: Platform_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  description: msg 只回显，不做业务处理。
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/platform.v1.PingResponse'
+    /v1/staff/ping:
+        get:
+            tags:
+                - Staff
+            operationId: Staff_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/staff.v1.PingResponse'
+    /v1/storefront/ping:
+        get:
+            tags:
+                - Storefront
+            operationId: Storefront_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/storefront.v1.PingResponse'
+    /v1/trade/ping:
+        get:
+            tags:
+                - Trade
+            operationId: Trade_Ping
+            parameters:
+                - name: msg
+                  in: query
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/trade.v1.PingResponse'
+components:
+    schemas:
+        catalog.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+        fulfillment.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+        member.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+        platform.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+                pingCount:
+                    type: string
+                    description: ping_count 是本次写入后库里的累计条数，证明真的落过库。
+        staff.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+        storefront.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+        trade.v1.PingResponse:
+            type: object
+            properties:
+                msg:
+                    type: string
+tags:
+    - name: Catalog
+      description: |-
+        Catalog 是 catalog 服务的契约占位：S0 只提供一条 Ping。
+         正式契约按 ARCH-flow-01 与各切片补齐。
+    - name: Fulfillment
+      description: |-
+        Fulfillment 是 fulfillment 服务的契约占位：S0 只提供一条 Ping。
+         正式契约按 ARCH-flow-01 与各切片补齐。
+    - name: Member
+      description: |-
+        Member 是 member 服务的契约占位：S0 只提供一条 Ping。
+         正式契约按 ARCH-flow-01 与各切片补齐。
+    - name: Platform
+      description: |-
+        Platform 是底座服务的契约占位：S0 只提供一条 Ping，用来验证
+         proto → wire → service → sqlc → PG 的全链路。
+         正式契约按 ARCH-flow-01 与各切片补齐。
+    - name: Staff
+      description: |-
+        Staff 是运营后台、门店端与骑手端的接入层契约占位：S0 只提供一条 Ping。
+         三个端共用这一层，差异放在 proto 文件与路由前缀里（ADR-0019、ADR-0074）。
+    - name: Storefront
+      description: |-
+        Storefront 是 C 端接入层的契约占位：S0 只提供一条 Ping。
+         令牌校验、view model 裁剪拼装与聚合按 ADR-0019 补齐。
+    - name: Trade
+      description: |-
+        Trade 是 trade 服务的契约占位：S0 只提供一条 Ping。
+         正式契约按 ARCH-flow-01 与各切片补齐。

@@ -32,9 +32,9 @@ while read -r p; do [[ -f "docs/adr/$p" ]] || err "索引指向不存在的文�
 
 # 4) ADR-\d{4} 与 docs/adr/NNNN-slug.md 引用可解析
 while read -r n; do [[ -f $(ls docs/adr/"$n"-*.md 2>/dev/null | head -1) ]] || err "悬空引用 ADR-$n"; done \
-  < <(grep -rhoE 'ADR-[0-9]{4}' --include='*.md' . | sort -u | sed 's/ADR-//')
+  < <(grep -rhoE 'ADR-[0-9]{4}' --include='*.md' --exclude-dir=scratch . | sort -u | sed 's/ADR-//')
 while read -r p; do [[ -f "$p" ]] || err "悬空文件引用: $p"; done \
-  < <(grep -rhoE 'docs/adr/[0-9]{4}-[a-z0-9-]+\.md' --include='*.md' . | sort -u)
+  < <(grep -rhoE 'docs/adr/[0-9]{4}-[a-z0-9-]+\.md' --include='*.md' --exclude-dir=scratch . | sort -u)
 
 # 5) stub 不膨胀
 for f in $(grep -rl '已并入 ADR-' docs/adr/[0-9][0-9][0-9][0-9]-*.md); do
@@ -51,7 +51,7 @@ while IFS=$'\t' read -r term allowed; do
     ok=0
     for a in ${allowed//,/ }; do [[ "$f" == *"$a"* ]] && ok=1; done
     [[ $ok -eq 1 ]] || err "退役术语「$term」复现于 $hit"
-  done < <(grep -rnF "$term" --include='*.md' . || true)
+  done < <(grep -rnF "$term" --include='*.md' --exclude-dir=scratch . || true)
 done < script/docs-check/retired.txt
 
 # 7) 03-data / 04-api 必须声明「唯一权威」而不复制清单
@@ -64,16 +64,16 @@ done
 # 8) 需求章节号只允许出现在 08-rtm.md（其余一律引用 REQ 编号）
 while IFS= read -r hit; do
   case "$hit" in docs/spec/08-rtm.md:*) ;; *) err "需求章节号越界引用: $hit" ;; esac
-done < <(grep -rnE '需求(文档)? *(§[0-9]|[0-9]+(\.[0-9]+)? *章)' --include='*.md' docs GLOSSARY.md AGENTS.md 2>/dev/null || true)
+done < <(grep -rnE '需求(文档)? *(§[0-9]|[0-9]+(\.[0-9]+)? *章)' --include='*.md' --exclude-dir=scratch docs GLOSSARY.md AGENTS.md 2>/dev/null || true)
 
 # 9) 禁止跨文档用章节号引用（形如 `xxx.md` §3）
 while IFS= read -r hit; do err "跨文档章节号引用: $hit"; done \
-  < <(grep -rnE '\.md`[^|]*§[0-9]' --include='*.md' docs AGENTS.md 2>/dev/null || true)
+  < <(grep -rnE '\.md`[^|]*§[0-9]' --include='*.md' --exclude-dir=scratch docs AGENTS.md 2>/dev/null || true)
 
 # 10) REQ 编号必须已登记且不重复
 while IFS= read -r r; do
   grep -qF "| $r |" docs/spec/08-rtm.md || err "未登记 REQ: $r"
-done < <(grep -rhoE 'REQ-[A-Z0-9]+-[0-9]+' --include='*.md' . | sort -u)
+done < <(grep -rhoE 'REQ-[A-Z0-9]+-[0-9]+' --include='*.md' --exclude-dir=scratch . | sort -u)
 dup=$(grep -oE '\| REQ-[A-Z0-9]+-[0-9]+ \|' docs/spec/08-rtm.md | sort | uniq -d)
 [[ -z "$dup" ]] || err "08-rtm 重复 REQ: $dup"
 

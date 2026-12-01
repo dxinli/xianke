@@ -53,7 +53,7 @@
 
 ## 技术栈
 
-- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。契约 buf 双模板、wire 注入、生成器在 `tools/` 经 `go generate` 触发（ADR-0023）。
+- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。契约由 `buf.yaml`（lint/breaking）与 `buf.gen.yaml`（Go/TS/validate/openapi）生成，wire 注入、生成器实现在 `tools/` 与各生成配置里；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
 - 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
 - 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
 - `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。
@@ -61,10 +61,10 @@
 
 ## 代码生成
 
-- 只生成七类：proto（Go/TS/openapi）、wire 注入、业务错误码（`protoc-gen-go-errors`，禁止手写 string 错误码）、配置 schema 与 `Validate()`、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-gen --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（出站 client 归 data）；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
+- 只生成七类：proto（Go/TS/validate/openapi）、wire 注入、业务错误码（`protoc-gen-go-errors`，禁止手写 string 错误码）、配置 schema 与 `Validate()`（每服务 schema 汇总生成，见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-gen --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（出站 client 归 data）；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
 - **不生成**：Repo/DAO 抽象层、写路径白名单语句、HTTP handler、状态机守卫。
 - 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
-- 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）。`configs/config.yaml` 只放结构与不敏感默认值，DSN/支付密钥/MQ 口令一律走环境变量。
+- 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）。启动配置与业务配置的边界见 [`configuration.md`](./configuration.md)：`configs/config.yaml` 只放启动配置结构与默认值，业务配置键不进 yaml。
 - 服务列表由 `script/make-rules/common.mk` 用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；根 `Makefile` 只转发，实现按主题在 `script/make-rules/*.mk`；单单元能独立跑的目标在 `script/make-rules/unit.mk`（`build/test/fmt/vet/run/env/clean/migrate`），每个 `app/<layer>/<svc>/Makefile` 只有 `include ../../../script/make-rules/unit.mk` 一行；全量编排仍由根 `Makefile` 负责。
 
 ## 迁移执行

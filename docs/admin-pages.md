@@ -74,8 +74,7 @@
 
 | 页面 | 做什么 | 权限点 | 依赖 RPC |
 | --- | --- | --- | --- |
-| 配置中心 | 键值编辑、发布、版本回退、发布记录 | `config.view`、`config.publish`、`config.rollback` | `platform.*Config*` |
-| 灰度开关 | 城市/门店/白名单档位 | `grayscale.edit` | `platform.UpdateFeatureFlags` |
+| 配置中心 | 键值编辑、发布、版本回退、发布记录；城市/门店/白名单灰度档位同属配置键，同一套 schema 与版本，不另设「灰度开关」页 | `config.view`、`config.publish`、`config.rollback` | `platform.*Config*` |
 | 角色与授权 | 角色权限点、人员范围绑定、到期时间 | `rbac.role.view`、`rbac.assignment.edit` | `platform.*Role*` |
 | 字典与文案 | 码表、文案键与文案值 | `dict.edit`、`copy.edit` | `platform.*Dict*`、`platform.*Copy*` |
 | 审计查询 | 按对象/人/动作三类入口 | `audit.view`（敏感字段默认脱敏） | `platform.QueryAudit` |

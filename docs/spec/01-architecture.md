@@ -85,7 +85,7 @@
 | 积分/购物卡余额 | `member` | `member` | append-only 账本 + 物化余额 + 批次剩余 |
 | 价格版本 | `catalog` | `catalog` | 改价必新版本，下单快照不受影响 |
 | 拣货/配送/核销 | `fulfillment` | `fulfillment` | 幂等动作 + 事件驱动 trade 状态 |
-| 配置与灰度 | `platform` | `platform` | schema 校验 + 版本 + 生效时间 + 回滚 |
+| 配置与灰度 | `platform` | `platform` | schema 校验 + 版本 + 生效时间 + 回滚；两类配置与下发见 [`10-config.md`](./10-config.md) |
 | 领域事件 | outbox | 各服务 | 至少一次 + `aggregate_version` |
 | 价格（缓存） | `catalog` | — | key 带 `price_version`，改价换 key，TTL 10 分钟（ADR-0029） |
 | 库存展示（缓存） | `trade` | — | Redis TTL 5s；下单只认 PG 条件更新（ADR-0029） |

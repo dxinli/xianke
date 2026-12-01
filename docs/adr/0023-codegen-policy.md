@@ -1,16 +1,16 @@
 # 只生成七类代码，其余手写
 
-代码生成限定为七类，生成器全部放 `tools/`，入口统一为 `go generate`（根 `Makefile` 只做 `make gen` 转发）：
+代码生成限定为七类。**生成逻辑不写进 Makefile**：Makefile 只做编排（`make gen` → `gen.run` 依次调 kratos-gen / buf / sqlc / wire），生成器实现与插件配置分别在 `tools/`（Go 生成器）、`buf.gen.yaml` / `buf.gen.config.yaml`（proto 插件）、各服务 `sqlc.yaml` 与 wire 配置里。
 
-1. proto → Go / TS / openapi：buf 双模板（`buf.gen.yaml` 出 Go 到 `api/<svc>/v1`，`buf.gen.config.yaml` 出 `internal/conf`），TS 产物落 `clients/packages/api-client/src/gen`。
+1. proto → Go / TS / validate / openapi：业务契约只有一个生成模板 `buf.gen.yaml`（`buf.yaml` 只负责 lint 与 breaking）；启动配置的 `internal/conf/conf.proto` 用独立的 `buf.gen.config.yaml`。Go 产物落 `api/<svc>/v1`；`protoc-gen-validate` 按 proto 里的 `validate.rules` 生成 `*.pb.validate.go`；`protoc-gen-openapi` 用 `strategy: all` 一次吃全部 proto，在 `docs/openapi/openapi.yaml` 产出 OpenAPI 3.0（`fq_schema_naming=true`、`default_response=false`、`title=xianke-api`、`version=1.0.0`）；TS 产物落 `clients/packages/types/src/gen`。
 2. `wire` 依赖注入：每服务 `internal/wire/{wire.go,wire_gen.go}`。
 3. 业务错误码：`protoc-gen-go-errors` 从 proto enum 生成，**禁止手写 string 错误码**。
-4. 配置 schema：从 `configs/schema.yaml` 生成 Go 常量与 `Validate()`（类型/范围/默认值），保证 ADR-0020 的「文档写了范围、代码真的校验」。
+4. 配置 schema：每个服务在 `app/<layer>/<svc>/configs/schema.yaml` 声明自己的键；`tools/configgen` 汇总全部服务，生成 `pkg/configschema` 的键常量、类型化读取、`Validate()`、`Resolve()` 与元数据。`platform` 用同一份生成物做发布校验，服务用同一份做运行期校验；不生成承载全部键的大结构体。
 5. 状态机转移表测试骨架：从转移表常量生成覆盖全部 `(from, to)` 的表驱动测试，新增状态漏测会直接编译失败。
-6. 新服务脚手架 `tools/kratos-gen`（`--name trade --type service|storefront|staff`）：生成**全量分层骨架**（落在 `app/<layer>/<svc>`）——`api/<svc>/v1/<svc>.proto` 占位契约、一行 Makefile、`cmd/main.go`（Kratos 配置一次读 + `applyEnv` + `wire.InitializeApp` + `app.Run`）、`configs/config.yaml`、`internal/conf`（`Bootstrap`/`Server`/`Data` + `Validate()`）、`internal/biz`（`<Title>Usecase`）、`internal/service`（实现生成的传输接口）、`internal/server/{http.go,grpc.go}`、`internal/wire/{app.go,providers.go,wire.go}`、`internal/data/data.go`（pgxpool + 可选 DSN + `Tx`）、`deploy/compose/services/<svc>.yml`。接入层类型（`storefront`/`staff`）不生成 pgx 的 `data.go` 与 gRPC server，但生成 `internal/data/client.go`（下游 client 空壳，出站依赖归 data，见 ADR-0021）。骨架期 `data` 不进 wire 图（biz 尚无仓储端口，wire 会报未使用 provider），首个业务切片接仓储时一并接图。生成器同时是**一致性守卫**：`--check-all` 逐字节比对 `app/{service,interface}/*` 与模板，`make gen` 第一步跑它；有意生长（如 `platform`）登记在 `tools/kratos-gen/grown.txt` 并整体跳过模板校验。
+6. 新服务脚手架 `tools/kratos-gen`（`--name trade --type service|storefront|staff`）：生成**全量分层骨架**（落在 `app/<layer>/<svc>`）——`api/<svc>/v1/<svc>.proto` 占位契约、一行 Makefile、`cmd/main.go`（Kratos 配置一次读 + `applyEnv` + `wire.InitializeApp` + `app.Run`）、`configs/config.yaml`、`internal/conf/conf.proto`（启动配置结构，`buf.gen.config.yaml` 生成 `conf.pb.go`）、`internal/conf`（手写 `Bootstrap`/`Server`/`Data` + `Validate()`）、`internal/biz`（`<Title>Usecase`）、`internal/service`（实现生成的传输接口）、`internal/server/{http.go,grpc.go}`、`internal/wire/{app.go,providers.go,wire.go}`、`internal/data/data.go`（pgxpool + 可选 DSN + `Tx`）、`deploy/compose/services/<svc>.yml`。接入层类型（`storefront`/`staff`）不生成 pgx 的 `data.go` 与 gRPC server，但生成 `internal/data/client.go`（下游 client 空壳，出站依赖归 data，见 ADR-0021）。骨架期 `data` 不进 wire 图（biz 尚无仓储端口，wire 会报未使用 provider），首个业务切片接仓储时一并接图。生成器同时是**一致性守卫**：`--check-all` 逐字节比对 `app/{service,interface}/*` 与模板，`make gen` 第一步跑它；有意生长（如 `platform`）登记在 `tools/kratos-gen/grown.txt` 并整体跳过模板校验。
 7. `sqlc`：从 `app/service/<svc>/migrations` 生成 `app/service/<svc>/internal/data/sqlcgen/`（读查询与简单 CRUD 的类型化函数），`sqlc.yaml` 每服务一个 package，静态解析、不连库。
 
-生成物**入库**，CI 跑 `make gen && git diff --exit-code` 做漂移检测。
+生成物**入库**，CI 跑 `make gen && git diff --exit-code` 做漂移检测；proto 改动会同时刷新 Go、validate、openapi 与 TS 产物，任何一份漂移都会被拦住。
 
 **明确不生成**：Repo/DAO 抽象层（sqlc 只生成查询函数，Repo 接口与 `data` 里的实现包装手写，见 ADR-0022）、写路径白名单语句（库存条件更新、账本、状态守卫等必须写成可评审的手写 SQL）、HTTP handler（接入层的字段裁剪是判断而非模板）、状态机守卫本身（安全关键，手写并逐条测试）。
 

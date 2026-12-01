@@ -1,6 +1,6 @@
 # 04 API 规格
 
-> **权威**：**接口定义只以 `api/<svc>/v1/*.proto` 为准**；生成物（`*.pb.go`、`*_http.pb.go`、错误码、`clients/packages/types`）是客户端与服务的唯一契约。本文件声明接口层的**约定与边界**，**不含端点、字段、错误码清单**——清单由 proto 与生成物承载。
+> **权威**：**接口定义只以 `api/<svc>/v1/*.proto` 为准**；生成物（`*.pb.go`、`*_http.pb.go`、`*.pb.validate.go`、`docs/openapi/openapi.yaml`、错误码、`clients/packages/types`）是客户端与服务的唯一契约。本文件声明接口层的**约定与边界**，**不含端点、字段、错误码清单**——清单由 proto 与生成物承载。
 
 > **边界**：新增/修改端点写在 proto 里，不回写本文件；只有「改变约定」才改这里。
 
@@ -16,7 +16,7 @@
 - **API-def-03** `MUST`：HTTP 映射显式声明（`google.api.http`），路径 `/v1/<resource>`，动作型 RPC 用 `:verb` 后缀（如 `/v1/orders/{order_no}:cancel`）。
 - **API-def-04** `MUST`：请求/响应消息不复用领域内部结构；字段命名与 `GLOSSARY.md` 对齐，`MUST NOT` 出现同义异名（`store_id` vs `shop_id`）。
 - **API-gen-01** `MUST`：生成物入库，CI 跑 `make gen && git diff --exit-code`；生成失败的 proto 视为未提交。
-- **API-gen-02** `MUST`：buf 双模板（lint + breaking against main）；破坏性变更 CI 阻断（ADR-0002）。
+- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main），`buf.gen.yaml` 负责生成 Go/TS/validate/openapi；破坏性变更 CI 阻断（ADR-0002）。
 - **API-gen-03** `MUST`：客户端类型只从 `clients/packages/types` 取，`MUST NOT` 各端手抄接口结构。
 
 ## 2. 错误码

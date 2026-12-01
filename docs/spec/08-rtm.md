@@ -122,7 +122,7 @@
 | REQ-ACC-01 | C 端 P0 验收清单 | P0 | 各片 | `FSD-nav-01`–`FSD-state-04` | `TEST-layer-03` | 附录 A |
 | REQ-ACC-02 | 门店端与后台 P0 验收清单 | P0 | 各片 | `FSD-nav-01`–`FSD-state-04` | `TEST-layer-03` | 附录 C |
 | REQ-DEP-01 | 外部系统依赖与集成边界 | P0 | S0（开城门禁） | `ARCH-deg-01` | `TEST-fail-01` | 附录 D |
-| REQ-CFG-01 | 运营数值配置项与取值策略 | P0 | S1 | `API-gen-03` | `—` | 附录 E |
+| REQ-CFG-01 | 运营数值配置项与取值策略 | P0 | S1 | `CFG-schema-01`–`CFG-schema-06`、`CFG-rel-01`–`CFG-rel-05` | `—` | 附录 E |
 
 ## 4. 样例：M03 履约与配送
 

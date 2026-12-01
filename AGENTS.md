@@ -4,7 +4,7 @@
 
 ## 项目概述
 
-闲客（xianke）：单商户自营的生鲜/本地生活到家平台。业务闭环 = 线上下单 → 门店拣货 → 到店自提或骑手配送到家 + 会员积分与券 + 后台运营与对账。三端：微信/支付宝小程序、门店 Android 作业端、骑手 H5，加运营后台（桌面 Web）。
+鲜客（xianke）：单商户自营的生鲜/本地生活到家平台。业务闭环 = 线上下单 → 门店拣货 → 到店自提或骑手配送到家 + 会员积分与券 + 后台运营与对账。三端：微信/支付宝小程序、门店 Android 作业端、骑手 H5，加运营后台（桌面 Web）。
 
 - 后端 Go + Kratos v3；五个服务 `trade`/`catalog`/`fulfillment`/`member`/`platform` + 接入层两个部署单元 `storefront`/`staff`。PostgreSQL 是唯一权威库，Redis 只放可丢数据，RocketMQ 承载领域事件。
 - 仓库形态、服务边界、技术栈见 @docs/agents/rules/delivery-and-repo.md；数据权威表见 `docs/spec/01-architecture.md` 的 `ARCH-auth-02`。
@@ -31,7 +31,7 @@ make docs-check                    # 文档一致性：ADR 编号/索引/引用/
 
 ## Rules
 
-**交付顺序与骨架验收**见 [`docs/spec/07-plan.md`](./docs/spec/07-plan.md)（S0 骨架 → S5 长尾，每片四项 DoD；ADR-0093）。架构约束按主题拆成六份，**按任务读对应的一份**，不要一次全读：
+**交付顺序与骨架验收**见 [`docs/spec/07-plan.md`](./docs/spec/07-plan.md)（S0 骨架 → S5 长尾，每片四项 DoD；ADR-0093）。架构约束按主题拆成七份，**按任务读对应的一份**，不要一次全读：
 
 - 交付、仓库与数据边界：@docs/agents/rules/delivery-and-repo.md
 - 交易、商品与资金：@docs/agents/rules/trade-and-money.md
@@ -39,8 +39,9 @@ make docs-check                    # 文档一致性：ADR 编号/索引/引用/
 - 平台底座、身份与安全：@docs/agents/rules/platform-and-identity.md
 - 契约、客户端与后台：@docs/agents/rules/contracts-and-clients.md
 - 工程、运维与发布：@docs/agents/rules/engineering-and-ops.md
+- 配置分层、schema、版本、下发与灰度：@docs/agents/rules/configuration.md
 
-**系统级规格**在 [`docs/spec/`](./docs/spec/README.md)：架构 `01`、非功能基线 `02`、数据约定 `03`、API 约定 `04`、前端通则 `05`、测试门禁 `06`、实施计划 `07`、需求追溯 `08`、安全与审计 `09`。表结构权威在迁移、接口权威在 proto，规格只写约定；引用需求一律用 `REQ` 编号（登记在 `08-rtm.md`），不写需求章节号。
+**系统级规格**在 [`docs/spec/`](./docs/spec/README.md)：架构 `01`、非功能基线 `02`、数据约定 `03`、API 约定 `04`、前端通则 `05`、测试门禁 `06`、实施计划 `07`、需求追溯 `08`、安全与审计 `09`、配置 `10`。表结构权威在迁移、接口权威在 proto，规格只写约定；引用需求一律用 `REQ` 编号（登记在 `08-rtm.md`），不写需求章节号。
 
 配套的验收清单与操作文档（不是约束，按需查）：运营后台页面 × 权限点 × RPC 见 `docs/admin-pages.md`；降级矩阵、配置键总表、定时任务、上线检查、扩容与演练见 `docs/runbook.md`；事故记录见 `docs/incidents/`（模板在 README）。
 

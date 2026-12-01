@@ -24,7 +24,7 @@
 | 2 | Go 模块 | 根 `go.mod` 唯一；`depguard` 三条规则可执行且违规即红 | `ARCH-repo-02` |
 | 3 | 构建入口 | 根 `Makefile` 转发到 `script/make-rules/*.mk`，自动发现 `app/service/*/` 与 `app/interface/*/`；每个单元 `Makefile` 仅一行 `include ../../../script/make-rules/unit.mk` | `ARCH-repo-03` |
 | 4 | 服务骨架 | `tools/kratos-gen` 生成全量分层骨架：`cmd/main.go`、`configs/`、`internal/{conf,server,service,biz,wire}`（service 另有 `data` 与 `grpc.go`；接入层另有 `internal/data/client.go`），可起可停，无 `domain`/`model`；`data` 暂不进 wire 图，随首个仓储端口接图 | ADR-0021/0023/0093 |
-| 5 | 契约 | `api/<svc>/v1/*.proto` + buf 双模板（lint/breaking），生成物入库且 `make gen && git diff --exit-code` 绿 | ADR-0002 |
+| 5 | 契约 | `api/<svc>/v1/*.proto` + buf 配置（lint/breaking + 生成 Go/TS/validate/openapi），生成物入库且 `make gen && git diff --exit-code` 绿 | ADR-0002 |
 | 6 |接入层 | `storefront`（C 端）与 `staff`（后台/门店/骑手）两个部署单元，各自二进制 | ADR-0019 |
 | 7 | 迁移 | `app/service/<svc>/migrations/` 由 goose 驱动，迁移是发布独立步骤，不在应用启动里跑 | ADR-0024 |
 | 8 | 数据访问 | sqlc 配置指向 goose 迁移目录；七条写路径白名单留手写 pgx 位置 | ADR-0022 |
@@ -88,7 +88,7 @@
 S0 落地与偏差（不回改历史切片，只记事实）：
 
 - 工具链不装系统：全部生成器与 golangci-lint（版本见 `mise.toml`）由 mise 装进自己的数据目录，一条命令可复现：`make setup`（`make toolchain` 只校验）；Go 不在 mise 里，版本由 `go.mod` 的 `toolchain` 行决定（当前 1.27.4），`make setup` 校验其与 go.mod 一致。CI 用 `jdx/mise-action` 读 `mise.toml` 并缓存已装工具，Go 仍由 `actions/setup-go` 按 `go.mod` 安装，版本不另写。根 `Makefile` 把 mise 管理的工具目录拼进 `PATH`，并导出 `GOPROXY=https://goproxy.cn,direct`（本机 `proxy.golang.org` 不可达）。
-- 十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `script/make-rules/unit.mk` + 每个单元一行 include ✔、五段骨架与八个 `cmd/`（五服务 + 两个接入）可起可停 ✔、buf 双模板与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`app/service/<svc>/migrations/` 由 goose 驱动 ✔、sqlc 指向迁移目录 ✔（写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
+- 十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `script/make-rules/unit.mk` + 每个单元一行 include ✔、五段骨架与八个 `cmd/`（五服务 + 两个接入）可起可停 ✔、buf 配置（lint/breaking + Go/TS/validate/openapi）与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`app/service/<svc>/migrations/` 由 goose 驱动 ✔、sqlc 指向迁移目录 ✔（写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
 - **生成器补全分层（2026-11-30）**：`tools/kratos-gen` 原先只出 5 个文件（proto/Makefile/cmd/configs/compose），`internal` 全靠手写；现已对齐参考实现补全 `conf`/`biz`/`service`/`server`/`wire`（service 加 `data` 与 `grpc`，接入层加 `client`），并用它重建了 `trade`/`catalog`/`fulfillment`/`member`/`storefront`/`staff` 六个单元。
 - **脚手架晚于骨架**：S0 最初几个服务是手写的，`tools/kratos-gen` 在 S0 末尾才落地（三分型 `service|storefront|staff`，`--check-all` 逐字节比对模板）。已用它补齐 `api/{trade,catalog,fulfillment,member}/v1` 占位契约与 `deploy/compose/services/*.yml`；`platform` 因先长出 `data`/`biz` 记入 `tools/kratos-gen/grown.txt`（只校验存在）。此后新服务必须先过生成器。
 - `depguard` 三条的落法：两条（`pkg/**` 不 import `app/**`；`app/**` 不 import `tools/**`）在 `.golangci.yml`；跨服务一条（`app/<layer>/<svc>/**` 不 import 兄弟 `app/*/*/internal/**`）由 `script/boundary-check.sh` 执行——depguard 无法在规则里区分「自身服务」与「兄弟服务」。`make lint` 同时跑二者。

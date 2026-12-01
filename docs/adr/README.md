@@ -29,7 +29,7 @@
 | [0017](./0017-miniapp-capability-adapter.md) | 能力接口 + 两套实现 + lint 焊死 |
 | [0018](./0018-store-offline-local-model.md) | 门店本地只存作业最小投影 |
 | [0019](./0019-access-layer-scope.md) |接入层（`storefront`/`staff`）不做「是否允许」判断 |
-| [0020](./0020-config-schema.md) | 配置五类键 + schema 校验，禁止表达式 |
+| [0020](./0020-config-schema.md) | 配置五类键 + 每服务 schema 汇总生成，禁止表达式 |
 | [0021](./0021-monorepo-layout.md) | 单 module 大仓，`app/`+`api/`+`clients/`，depguard 焊边界 |
 | [0022](./0022-data-access-sqlc-and-raw-sql.md) | sqlc 生成读/CRUD，六条写路径手写 pgx |
 | [0023](./0023-codegen-policy.md) | 只生成七类，生成物入库 + 漂移检测 |
