@@ -155,9 +155,29 @@ func loadProtoTarget(root, protoPath, module string) (*appTarget, error) {
 }
 
 func runBuf(root string) error {
-	// api/errors/errors.proto 是从 kratos 原样 vendor 的插件选项定义：只参与编译，
-	// 不生成代码（生成它会把 kratos 的扩展重复注册一遍）。
-	return runCommand(root, "buf", "generate", "--exclude-path", "api/errors/errors.proto")
+	if err := runCommand(root, "buf", "generate"); err != nil {
+		return err
+	}
+	return runValidate(root)
+}
+
+// runValidate 单独跑 validate 模板。protoc-gen-validate 按文件生成，
+// 纯枚举的 error_reason.proto 会被它产出一个只有 import 防护的空桩，
+// 所以在模板级把这类文件从 validate 的输入里排除（ADR-0094）。
+func runValidate(root string) error {
+	args := []string{"generate", "--template", "buf.gen.validate.yaml"}
+	protos, err := filepath.Glob(filepath.Join(root, "api", "*", "v1", "error_reason.proto"))
+	if err != nil {
+		return err
+	}
+	for _, p := range protos {
+		rel, err := filepath.Rel(root, p)
+		if err != nil {
+			return err
+		}
+		args = append(args, "--exclude-path", filepath.ToSlash(rel))
+	}
+	return runCommand(root, "buf", args...)
 }
 
 func runCommand(dir, name string, args ...string) error {

@@ -21,10 +21,11 @@
 
 ## 2. 错误码
 
-- **API-err-01** `MUST`：错误码从 proto 枚举生成（`common/v1/error.proto`），`MUST NOT` 对外手写 string 错误或裸 `errors.New`（ADR-0034）。
-- **API-err-02** `MUST`：每个错误码带稳定的 `code`（数字）、`message_key`（文案键）、可选 `details`；客户端只按 `code` 分支，展示文案用 `message_key` 查本地化包（ADR-0034）。
-- **API-err-03** `MUST`：错误码只增不改语义；废弃码保留并标注，`MUST NOT` 复用编号。
-- **API-err-04** `MUST`：业务拒绝用「成功响应 + 业务码」还是 gRPC 错误，按 ADR-0002 的约定：**参数与鉴权错误走 gRPC 状态码，业务规则拒绝走错误码枚举**，二者不混。
+- **API-err-01** `MUST`：错误码是每服务 `api/<svc>/v1/error_reason.proto` 里的 `ErrorReason` enum，由 `protoc-gen-go` 生成 Go 常量；调用点用 `errors.NotFound(v1.ErrorReason_X.String(), "文案")` 构造，`MUST NOT` 手写 reason 字符串或裸 `errors.New` 作为对外错误（ADR-0094）。
+- **API-err-02** `MUST`：`reason` 是唯一业务身份（客户端按它分支），`code` 是 HTTP 状态（由错误构造函数决定），`message` 是用户可见文案（随服务发布）；`MUST NOT` 引入数字业务码或 `message_key`（ADR-0094）。
+- **API-err-03** `MUST`：enum 值只增不改名、不复用编号；废弃值保留并注释 `deprecated`（ADR-0094）。
+- **API-err-04** `MUST`：参数、鉴权、限流与内部错误用传输层 helper（`InvalidArgument`/`Unauthenticated`/`PermissionDenied`/`TooManyRequests`/`Internal`），只有业务规则拒绝进 `ErrorReason`，两者不混（ADR-0094）。
+- **API-err-05** `MUST`：接入层原样透传下游的 `reason`/`code`/`message`，`MUST NOT` 翻译或改写；只有 BFF 自己做出的业务拒绝才用 `staff` 的 `ErrorReason`（ADR-0094）。
 
 ## 3. 鉴权与请求头
 
@@ -63,4 +64,4 @@
 
 ## 8. 条款索引
 
-`API-def-01..04` · `API-gen-01..03` · `API-err-01..04` · `API-auth-01..04` · `API-idem-01..03` · `API-page-01..03` · `API-ver-01..03`。共 24 条。
+`API-def-01..04` · `API-gen-01..03` · `API-err-01..05` · `API-auth-01..04` · `API-idem-01..03` · `API-page-01..03` · `API-ver-01..03`。共 25 条。

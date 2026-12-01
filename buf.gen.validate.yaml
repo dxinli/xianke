@@ -1,0 +1,10 @@
+version: v2
+# validate 单独成模板，不放在 buf.gen.yaml 里。
+# protoc-gen-validate 按文件生成，纯枚举的 error_reason.proto 也会产出一个只有
+# import 防护的空桩；kratos-kit 跑这个模板时用 --exclude-path 把这类文件排除。
+plugins:
+  - local: protoc-gen-validate
+    out: api
+    opt:
+      - paths=source_relative
+      - lang=go

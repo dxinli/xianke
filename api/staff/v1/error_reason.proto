@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package staff.v1;
+
+option go_package = "github.com/dxinli/xianke/api/staff/v1;v1";
+
+// ErrorReason 是 staff（BFF）**自己做出**的业务拒绝原因。
+//
+// 下游服务返回的错误原样透传（reason/code/message 不改写，API-err-05），
+// 不要在这里重复定义；只有 BFF 在调用下游之前就拒绝时才用本枚举。
+// 值只增不改名、编号不复用（ADR-0094）。
+enum ErrorReason {
+  // 未指定，不应出现在响应里。
+  STAFF_UNSPECIFIED = 0;
+
+  // 门店不存在，或不在当前登录账号的数据范围（scope）内。
+  // 与 fulfillment 的 STORE_NOT_FOUND 保持同一 reason 字符串，客户端只按字符串分支。
+  STORE_NOT_FOUND = 1;
+}

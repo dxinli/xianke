@@ -103,3 +103,4 @@
 | [0091](./0091-free-shipping-threshold.md) | 已并入 ADR-0072（编号保留以维持引用） |
 | [0092](./0092-invoice-p1-seam.md) | 发票首发只留 invoice_request 结构 + 双端同文案键；可开票金额=订单实付 |
 | [0093](./0093-delivery-slicing-and-sequence.md) | 五切片垂直薄片：S1 最小交易闭环→S2 资金异常→S3 会员增长→S4 多城外卖→S5 长尾；数据先于交易，每片四项 DoD |
+| [0094](./0094-error-model-kratos-v3-official.md) | 错误模型回 Kratos v3：每服务朴素 ErrorReason enum + 调用点 helper；reason=业务身份、code=HTTP 状态、message=文案；删生成器/选项/vendor/数字码/message_key |

@@ -9,14 +9,16 @@ import (
 
 	kerrors "github.com/go-kratos/kratos/v3/errors"
 	khttp "github.com/go-kratos/kratos/v3/transport/http"
+	"google.golang.org/grpc/status"
 
-	commonv1 "github.com/dxinli/xianke/api/common/v1"
+	fulfillmentv1 "github.com/dxinli/xianke/api/fulfillment/v1"
+	staffv1 "github.com/dxinli/xianke/api/staff/v1"
 )
 
-// TestErrorContract 是错误码试点：锁定 API-err-01 的三件事——
-// code 决定 HTTP 状态码、reason 是客户端分支依据、错误可被包装后还原。
-func TestErrorContract(t *testing.T) {
-	err := commonv1.ErrorStoreNotFound("门店 %s 不存在", "S001")
+// TestStaffErrorContract 锁定 staff 自己做出的业务拒绝（ADR-0094）：
+// reason 是客户端分支依据，code 决定 HTTP 状态，message 是随服务发布的中文文案。
+func TestStaffErrorContract(t *testing.T) {
+	err := kerrors.NotFound(staffv1.ErrorReason_STORE_NOT_FOUND.String(), "门店不存在或不在可见范围")
 
 	if got, want := kerrors.Code(err), http.StatusNotFound; got != want {
 		t.Fatalf("Code() = %d, want %d", got, want)
@@ -24,20 +26,36 @@ func TestErrorContract(t *testing.T) {
 	if got, want := kerrors.Reason(err), "STORE_NOT_FOUND"; got != want {
 		t.Fatalf("Reason() = %q, want %q", got, want)
 	}
-	if got, want := kerrors.FromError(err).Message, "门店 S001 不存在"; got != want {
+	if got, want := kerrors.FromError(err).Message, "门店不存在或不在可见范围"; got != want {
 		t.Fatalf("Message = %q, want %q", got, want)
 	}
-	if !commonv1.IsStoreNotFound(err) {
-		t.Fatal("IsStoreNotFound(err) = false, want true")
-	}
-	if commonv1.IsStoreNotOpen(err) {
-		t.Fatal("IsStoreNotOpen(err) = true, want false")
-	}
 
-	// 上层用 %w 包装后仍要能还原，否则 repo/biz 边界没法加根因（Kratos errors 文档“分层”一节）。
-	wrapped := fmt.Errorf("load store S001: %w", err)
-	if !commonv1.IsStoreNotFound(wrapped) {
-		t.Fatal("IsStoreNotFound(wrapped) = false, want true")
+	// 上层用 %w 包装后仍要能还原，否则 repo/biz 边界没法加根因。
+	wrapped := fmt.Errorf("staff: %w", err)
+	if got := kerrors.FromError(wrapped).Reason; got != "STORE_NOT_FOUND" {
+		t.Fatalf("wrapped reason = %q, want %q", got, "STORE_NOT_FOUND")
+	}
+}
+
+// TestDownstreamErrorPassesThrough 锁定 API-err-05：BFF 不翻译下游错误，
+// reason/code/message 经 gRPC status 往返后保持不变。
+func TestDownstreamErrorPassesThrough(t *testing.T) {
+	downstream := kerrors.NotFound(fulfillmentv1.ErrorReason_STORE_NOT_FOUND.String(), "门店不存在")
+
+	st, ok := status.FromError(downstream)
+	if !ok {
+		t.Fatalf("status.FromError(%v) = _, false", downstream)
+	}
+	recovered := kerrors.FromError(st.Err())
+
+	if got, want := recovered.Code, int32(http.StatusNotFound); got != want {
+		t.Fatalf("Code = %d, want %d", got, want)
+	}
+	if got, want := recovered.Reason, "STORE_NOT_FOUND"; got != want {
+		t.Fatalf("Reason = %q, want %q", got, want)
+	}
+	if got, want := recovered.Message, "门店不存在"; got != want {
+		t.Fatalf("Message = %q, want %q", got, want)
 	}
 }
 
@@ -45,7 +63,8 @@ func TestErrorEncoderWritesStatusAndReason(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/v1/staff/stores/S001", nil)
 
-	khttp.DefaultErrorEncoder(rec, req, commonv1.ErrorStoreNotFound("门店 %s 不存在", "S001"))
+	khttp.DefaultErrorEncoder(rec, req,
+		kerrors.NotFound(staffv1.ErrorReason_STORE_NOT_FOUND.String(), "门店不存在或不在可见范围"))
 
 	if got, want := rec.Code, http.StatusNotFound; got != want {
 		t.Fatalf("HTTP status = %d, want %d", got, want)
@@ -65,16 +84,7 @@ func TestErrorEncoderWritesStatusAndReason(t *testing.T) {
 	if body.Reason != "STORE_NOT_FOUND" {
 		t.Errorf("body.reason = %q, want %q", body.Reason, "STORE_NOT_FOUND")
 	}
-	if body.Message != "门店 S001 不存在" {
-		t.Errorf("body.message = %q, want %q", body.Message, "门店 S001 不存在")
-	}
-}
-
-func TestIsHelpersRejectNil(t *testing.T) {
-	if commonv1.IsStoreNotFound(nil) {
-		t.Fatal("IsStoreNotFound(nil) = true, want false")
-	}
-	if commonv1.IsStateConflict(nil) {
-		t.Fatal("IsStateConflict(nil) = true, want false")
+	if body.Message != "门店不存在或不在可见范围" {
+		t.Errorf("body.message = %q, want %q", body.Message, "门店不存在或不在可见范围")
 	}
 }

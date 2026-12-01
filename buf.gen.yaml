@@ -1,8 +1,6 @@
 version: v2
 # 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
 # 插件版本锁在 mise.toml，`make setup` 装齐；Go/validate/openapi 用本地插件，TS 用 BSR 远端插件。
-# 注意：api/errors/errors.proto 是 vendor 的插件选项定义，只参与编译不生成代码；
-# 直接跑 `buf generate` 会把它也生成一遍，统一走 `make gen`（tools/kratos-kit 会 --exclude-path）。
 plugins:
   - local: protoc-gen-go
     out: api
@@ -13,15 +11,7 @@ plugins:
   - local: protoc-gen-go-http
     out: api
     opt: paths=source_relative
-  # 错误码：proto enum 的每个值生成 IsXxx/ErrorXxx（API-err-01）；插件版本锁在 mise.toml
-  - local: protoc-gen-go-errors
-    out: api
-    opt: paths=source_relative
-  - local: protoc-gen-validate
-    out: api
-    opt:
-      - paths=source_relative
-      - lang=go
+  # validate 单独在 buf.gen.validate.yaml，由 kratos-kit 跳过纯枚举文件后再跑。
   # gnostic 的 openapi 插件一次吃全部 proto（strategy: all），只写一份 openapi.yaml；
   # 不能按文件生成，否则每个 proto 都写同名文件互相覆盖。
   - local: protoc-gen-openapi

@@ -14,7 +14,8 @@
 - 门店工作台前台可见时 **15 秒轮询**工作台摘要、后台停止；骑手 H5 **10 秒轮询**派单；派单超时由 `fulfillment` 触发短信兜底并改派。**不建 WebSocket/SSE，不接厂商推送 SDK**。见 `docs/adr/0032-client-realtime-polling.md`。
 - 轮询必须走接入层聚合接口（一次返回页面所需全部字段），禁止页面并发发多个轮询；失败按指数退避，恢复后立即拉一次。
 - 商品搜索在 PG 内做：`pg_trgm` + 类目/门店可售过滤 + 排序；门店可售是**搜索硬条件**；结果缓存 key 含门店与 `price_version`，分页 ≤100 条。见 `docs/adr/0033-search-in-postgres.md`。
-- 业务错误码由 proto 生成（`protoc-gen-go-errors`），**禁止对外手写 string 错误**；文案 key = 错误码 + 场景 + 端，由 `platform` 文案表按端/城市下发，前端只渲染；未命中显示兜底文案并上报 `copy_miss`。见 `docs/adr/0034-client-contract-copy-and-telemetry.md`。
+- 业务错误码 = 每服务 `api/<svc>/v1/error_reason.proto` 的 `ErrorReason` enum（`protoc-gen-go` 生成常量）；`reason` 是客户端分支的唯一业务身份，`code` 是 HTTP 状态，`message` 是随服务发布的中文文案；**禁止手写 reason 字符串或裸 `errors.New` 对外**。接入层原样透传下游 reason/code/message，不翻译。见 `docs/adr/0094-error-model-kratos-v3-official.md`。
+- 文案表只承载**非错误**文案（活动、通知模板、字典 label），按「场景 + 端 + 可选城市」定位；错误文案不进文案表，未命中兜底的 `copy_miss` 只针对非错误文案。见 `docs/adr/0034-client-contract-copy-and-telemetry.md`。
 - 埋点走自建通道：客户端批量（≤20 条/次、重试 ≤3、队列上限 500 条丢最旧）POST 接入层 `/track` → 校验 → RocketMQ → `platform.metric_event`（按天分区）；事件名白名单与字段 schema 在代码声明，CI 校验。**不接第三方分析 SDK**。
 
 ## 运营后台与信息架构
