@@ -45,15 +45,16 @@
 
 ## 数据与权威边界
 
-- **PostgreSQL 为唯一权威库**。金额一律 `bigint` 分存储与计算，禁止浮点；`numeric` 只用于非业务计算的展示/统计列。
+- **PostgreSQL 为唯一权威库**。金额一律 `bigint` 分存储与计算，禁止浮点；金额列禁用 `numeric`；比率与展示/统计列可用 `numeric` 且显式精度（如 `numeric(6,4)`）。
 - 库存扣减以 PG **条件更新**为唯一权威（`UPDATE ... WHERE available >= n`）；Redis 只放可丢数据（缓存、令牌、限流计数、短期幂等），丢失不得造成超卖或资损。
 - 订单、资金、积分、卡券账本一律 PG，账本 append-only。
 - 不做分库分表；所有单据表保留 `store_id`、`city_id` 冗余列，为数据权限与将来按城拆分留缝。
+- 表名一律小写**单数**；SQL 保留字加服务前缀（`trade_order`、`member_user`），其余裸名单数；主键 `bigint GENERATED ALWAYS AS IDENTITY`；不设 `deleted_at` 软删，生命周期走归档/匿名化/状态；主库不设只读报表角色（ADR-0095）。
 - 领域事件用 RocketMQ 承载（含延迟消息）；跨服务只经接口与事件，不直接读别人的表。
 
 ## 技术栈
 
-- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。契约由 `buf.yaml`（lint/breaking）与 `buf.gen.yaml`（Go/TS/validate/openapi）生成，wire 注入、生成器实现在 `tools/` 与各生成配置里；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
+- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。契约由 `buf.yaml`（lint/breaking）与三个生成模板（`buf.gen.yaml` Go/TS、`buf.gen.validate.yaml` validate、`buf.gen.openapi.yaml` 仅接入层的 openapi）生成，wire 注入、生成器实现在 `tools/` 与各生成配置里；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
 - 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
 - 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
 - `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。

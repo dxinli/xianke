@@ -4,8 +4,7 @@
 //   - github.com/go-kratos/kratos/v3 v3.0.0（2026-06-26 tag）
 //   - protoc-gen-go-http 必须用 v3 线：github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3
 //     v3.0.0-20260626125723-668db92c2c00（与 kratos v3.0.0 同 commit，668db92c2c00）
-//   - protoc-gen-go-errors 同源（github.com/go-kratos/kratos/cmd/protoc-gen-go-errors/v3）
-// 升级 Kratos 时这三处必须一起动，否则生成代码的 import 会指向 v2。
+// 升级 Kratos 时这两处必须一起动，否则生成代码的 import 会指向 v2。
 module github.com/dxinli/xianke
 
 go 1.26.0

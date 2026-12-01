@@ -1,6 +1,6 @@
 # ADR-0094 错误模型：回到 Kratos v3 官方形态，reason 是唯一业务身份
 
-**每个服务一个朴素的 `error_reason.proto`**：`ErrorReason` 只是普通 enum（无 import、无选项、无 vendor），由 `protoc-gen-go` 生成 Go 常量；调用点用 `errors.NotFound(v1.ErrorReason_STORE_NOT_FOUND.String(), "门店不存在")` 构造。`reason` 是客户端分支的唯一业务身份，`code` 是 HTTP 状态，`message` 是用户可见文案（随服务发布）。删除 `protoc-gen-go-errors`、`(errors.code)`、`api/errors/errors.proto`、`--exclude-path`、数字业务码与 `message_key`。
+**每个服务一个朴素的 `error_reason.proto`**：`ErrorReason` 只是普通 enum（无 import、无选项、无 vendor），由 `protoc-gen-go` 生成 Go 常量；调用点用 `errors.NotFound(v1.ErrorReason_STORE_NOT_FOUND.String(), "门店不存在")` 构造。`reason` 是客户端分支的唯一业务身份，`code` 是 HTTP 状态，`message` 是用户可见文案（随服务发布）。删除 `protoc-gen-go-errors`、`(errors.code)`、`api/errors/errors.proto`、为 vendor 文件服务的 `--exclude-path`、数字业务码与 `message_key`；validate 模板对纯枚举文件的 `--exclude-path` 是另一条链路，保留。
 
 ## 背景
 
@@ -26,17 +26,17 @@ enum ErrorReason {
 1. **每个服务一个** `api/<svc>/v1/error_reason.proto`，`ErrorReason` 是朴素 enum；`MUST NOT` import 任何选项 proto，`MUST NOT` 在值上写 `(errors.code)`。
 2. `protoc-gen-go` 生成 enum 常量；调用点 `errors.NotFound(v1.ErrorReason_X.String(), "中文文案")`，**禁止手写 reason 字面量**。
 3. `reason` = 稳定业务身份（客户端按它分支）；`code` = HTTP 状态（由 helper 决定）；`message` = 用户可见文案，中文，随服务发布。
-4. 业务规则拒绝才进 `ErrorReason`；参数、鉴权、限流、内部错误用传输层 helper（`InvalidArgument`/`Unauthenticated`/`PermissionDenied`/`TooManyRequests`/`Internal`），两者不混。
+4. 业务规则拒绝才进 `ErrorReason`；参数、鉴权、限流、内部错误用传输层 helper（`InvalidArgument`/`Unauthenticated`/`PermissionDenied`/`TooManyRequests`/`Internal`），两者不混。**例外：数据范围与归属失败伪装成 `404`**——用该服务自己的 `*_NOT_FOUND` reason（如 `ORDER_NOT_FOUND`），`MUST NOT` 返回 `403`（不泄露存在性）；`403` 只表示角色缺少权限点；服务端另记 `authz_denied` 审计与计数（SEC-authz-04）。
 5. enum 值只增不改名、不复用编号；废弃值保留并注释 `deprecated`。
 6. 接入层**原样透传**下游的 reason/code/message，不翻译、不改写；BFF 自己做出的业务拒绝才用 `staff` 的 `ErrorReason`（同名字符串视为同一契约）。
-7. 删除 `api/common/v1/error.proto`、`api/errors/errors.proto`、`buf.gen.yaml` 的 `protoc-gen-go-errors` 条目与 `--exclude-path`；`buf.yaml` 的 `ENUM_VALUE_PREFIX` except 保留（官方 layout 的 `TODO_NOT_FOUND` 同样不是 `ERROR_REASON_` 前缀）。
-8. CI 守卫：`app/` 下调用 `errors.NotFound/BadRequest/...` 时第一个参数必须是 `v1.ErrorReason_X.String()`；`make lint` 增加一条脚本检查。
+7. 删除 `api/common/v1/error.proto`、`api/errors/errors.proto`、`buf.gen.yaml` 的 `protoc-gen-go-errors` 条目，以及为 vendor 选项 proto 服务的 `--exclude-path`；`buf.yaml` 的 `ENUM_VALUE_PREFIX` except 保留（官方 layout 的 `TODO_NOT_FOUND` 同样不是 `ERROR_REASON_` 前缀）。validate 模板对纯枚举文件仍用 `--exclude-path`，见 ADR-0023 第 1 条。
+8. CI 守卫：`app/` 下调用 `errors.NotFound/BadRequest/...` 时禁止把 reason 写成字符串字面量，必须用生成的 `v1.ErrorReason_X.String()`；`make lint` 的脚本负责拦字面量，是否用 `.String()` 由 review 把关（grep 不做语义校验）。
 
 ## 后果
 
 - 客户端按 `reason` + HTTP `code` 分支，直接展示 `message`；不再查本地化文案包。
 - 改错误文案 = 发版；`platform` 文案表只保留**非错误**文案（活动、通知模板、字典 label），ADR-0034 的埋点部分不受影响。
-- 少一条工具链：不再需要 `protoc-gen-go-errors`，也没有 vendor 文件与 `--exclude-path` 的路径陷阱。
+- 少一条工具链：不再需要 `protoc-gen-go-errors`，也没有 vendor 选项 proto；`--exclude-path` 只保留在 validate 模板里用于跳过纯枚举文件，路径由 glob 计算，不再是手写清单。
 - reason 字符串的稳定性靠 review + CI + `buf breaking`（改名/删除会被契约检测拦住）；没有生成器兜底，拼写错误只能靠测试发现。
 - 与网上大量 v2 示例不同，新人需要知道 v3 已经改了；本 ADR 是这条规则的唯一正文。
 

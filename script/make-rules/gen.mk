@@ -13,6 +13,8 @@ gen.kratos:
 gen.buf:
 	@echo "===========> buf generate"
 	@buf generate
+	@echo "===========> buf generate --template buf.gen.openapi.yaml"
+	@buf generate --template buf.gen.openapi.yaml
 
 gen.sqlc:
 	@set -e; for d in $(APP_DIRS); do \

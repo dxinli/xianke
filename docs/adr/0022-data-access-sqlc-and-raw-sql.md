@@ -1,15 +1,16 @@
 # 读与 CRUD 用 sqlc，写路径手写 pgx
 
-读查询与简单 CRUD 用 **sqlc** 生成（`schema` 直接吃 `app/service/<svc>/migrations`，静态解析、不连库），会资损的写路径坚持**手写 pgx SQL** 并检查受影响行数；不引 gorm / ent 这类运行期 ORM。理由是这套系统真正不能出错的语句只有十来条，必须保持 SQL 可见、可 diff 可评审；而其余大量列表/详情/后台 CRUD 用生成代码免掉 `Scan` 与参数绑定样板。
+读查询与简单 CRUD 用 **sqlc** 生成（`schema` 直接吃 `app/service/<svc>/migrations`，静态解析、不连库），会资损的写路径坚持**手写 pgx SQL** 并检查受影响行数；不引 gorm / ent 这类运行期 ORM。理由是这套系统真正不能出错的语句只有七条，必须保持 SQL 可见、可 diff 可评审；而其余大量列表/详情/后台 CRUD 用生成代码免掉 `Scan` 与参数绑定样板。
 
-## 六条写路径白名单（必须手写，禁止生成或 ORM）
+## 七条写路径白名单（必须手写，禁止生成或 ORM）
 
 1. 库存条件更新与锁定/释放：`UPDATE ... WHERE available >= $1`
-2. 积分 / 券 / 购物卡账本与物化余额的同事务写入
-3. 订单三维状态转移守卫：`WHERE status = $from`
-4. 时段预占与释放
-5. 券预占 Confirm / Release 的本地落账
-6. 对账断言查询（账本求和 = 余额 = Σ 批次剩余）
+2. 批次 FEFO 扣减 + 库存流水写入（ADR-0062）
+3. 积分 / 券 / 购物卡账本与物化余额的同事务写入
+4. 订单三维状态转移守卫：`WHERE status = $from`
+5. 时段预占与释放（ADR-0066）
+6. 券预占 Confirm / Release 的本地落账
+7. 对账断言查询（账本求和 = 余额 = Σ 批次剩余）
 
 每条更新都必须用 `:execrows`（sqlc）或 `RowsAffected()`（pgx）判定业务结果，**禁止「先 SELECT 再 UPDATE」**。
 
@@ -22,7 +23,7 @@
 
 ## Considered Options
 
-- **gorm / ent**：CRUD 更省事，但 schema 在 Go 里再定义一遍，与 goose 迁移成为两个事实源；且会把上面六条语句藏进 DSL，容易写成「先查再改」。
+- **gorm / ent**：CRUD 更省事，但 schema 在 Go 里再定义一遍，与 goose 迁移成为两个事实源；且会把上面七条语句藏进 DSL，容易写成「先查再改」。
 - **全部手写 pgx**：上一版结论。SQL 完全可见，但后台大量简单 CRUD 要写满 `Scan` 与参数结构体，确实是重复劳动。
 - **sqlc 覆盖全量（含写路径）**：生成物签名随 SQL 变，写路径的守卫与不变量检查需要相邻代码反复确认；且生成代码里看不见「为什么要检查受影响行数」的意图。
 

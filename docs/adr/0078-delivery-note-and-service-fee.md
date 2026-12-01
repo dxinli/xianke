@@ -5,7 +5,7 @@
 ## 送货单：独立单据，不是订单
 
 - `trade.delivery_note`：`note_no`（对外单号）、`user_id`、`store_id`、`offline_order_no`（用户手输的线下小票号）、`goods_amount`（线下小票金额，只做服务费档位判定与展示，**不进收入口径**）、`evidence_keys`（小票照片）、`status`、`service_fee`（快照）、`payment_id`。
-- 状态机：`draft（草稿）→ verifying（待核验）→ payable（待支付）→ effective（生效）→ delivering（配送中）→ completed（已完成）`，旁支 `rejected（已驳回）` / `cancelled（已作废）`。**全部经 `trade.Transition`**（ADR-0005），同事务写 `note_status_logs` + outbox。
+- 状态机：`draft（草稿）→ verifying（待核验）→ payable（待支付）→ effective（生效）→ delivering（配送中）→ completed（已完成）`，旁支 `rejected（已驳回）` / `cancelled（已作废）`。**全部经 `trade.Transition`**（ADR-0005），同事务写 `note_status_log` + outbox。
 - **不锁库存、不占时段、不产生商品明细**：商品行由门店在核验时确认「与线下小票一致」，系统只存一张小票照片与金额档位，不逐行录入 SKU。理由：逐行录入等于让店员把收银小票重打一遍，且线下金额与线上价格无关，录了也没人用。
 - 一单一张送货单；同一线下小票号**允许多次**（用户可能分几次送不同东西），不做唯一约束——但要记 `offline_order_no` 便于事后核对。
 
@@ -48,7 +48,7 @@
 
 ## Consequences
 
-- `trade` 新增 `delivery_note` + `note_status_logs`；`payment.biz_type` 增加 `delivery_note`（枚举只加不删，ADR-0070）。
+- `trade` 新增 `delivery_note` + `note_status_log`；`payment.biz_type` 增加 `delivery_note`（枚举只加不删，ADR-0070）。
 - `fulfillment` 的配送任务增加 `delivery_note_id` 可空外键（不建跨库 FK，ADR-0004）。
 - 送货单的写路径进「七条手写写路径」白名单的第 8 条？**不**——它的写入是一次状态迁移 + 一次快照插入，属标准事务写，用 sqlc `:execrows` + `Transition` 即可，**保持七条不变**。
 - 服务费规则进门店主数据导入模板（`svc_fee` 列），与价格导入同一批（ADR-0046）。

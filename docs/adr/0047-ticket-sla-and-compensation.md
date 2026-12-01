@@ -14,7 +14,7 @@
 ## Consequences
 
 - `ticket` 表必须有 `type`、`priority`、`sla_due_at`、`escalated_level`；类型与必填字段由代码枚举驱动，新增类型要同时补字段校验与 SLA 默认值。
-- SLA 到期扫描沿用 ADR-0014 的 PG 租约定时，不引调度服务；升级动作写 `ticket_logs` + 审计。
+- SLA 到期扫描沿用 ADR-0014 的 PG 租约定时，不引调度服务；升级动作写 `ticket_log` + 审计。
 - 补偿单 `compensation` 有自己的状态（申请 / 审批中 / 已发放 / 已驳回 / 失败），不与 `refund` 复用；发放失败重试 3 次转人工。
 - 工单与订单只通过 `source_type` + `source_id` 关联；工单详情里展示订单快照的只读摘要，不展示可编辑控件。
 - 客服 scope 走 ADR-0027 的签名 scope 头；跨城授权是一次性、可审计的授权记录，不是永久扩权。

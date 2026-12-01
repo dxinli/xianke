@@ -9,7 +9,7 @@ import (
 )
 
 type PingLog struct {
-	ID  int64
-	Msg string
-	At  pgtype.Timestamptz
+	ID        int64
+	Msg       string
+	CreatedAt pgtype.Timestamptz
 }

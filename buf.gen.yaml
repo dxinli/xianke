@@ -1,6 +1,7 @@
 version: v2
 # 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
-# 插件版本锁在 mise.toml，`make setup` 装齐；Go/validate/openapi 用本地插件，TS 用 BSR 远端插件。
+# 插件版本锁在 mise.toml，`make setup` 装齐；Go/validate 用本地插件，TS 用 BSR 远端插件。
+# openapi 单独在 buf.gen.openapi.yaml：公开文档只由接入层 proto 生成，见该文件头注释。
 plugins:
   - local: protoc-gen-go
     out: api
@@ -12,16 +13,6 @@ plugins:
     out: api
     opt: paths=source_relative
   # validate 单独在 buf.gen.validate.yaml，由 kratos-kit 跳过纯枚举文件后再跑。
-  # gnostic 的 openapi 插件一次吃全部 proto（strategy: all），只写一份 openapi.yaml；
-  # 不能按文件生成，否则每个 proto 都写同名文件互相覆盖。
-  - local: protoc-gen-openapi
-    out: docs/openapi
-    strategy: all
-    opt:
-      - fq_schema_naming=true
-      - default_response=false
-      - title=xianke-api
-      - version=1.0.0
   - remote: buf.build/bufbuild/es:v2.9.0
     out: clients/packages/types/src/gen
     opt:

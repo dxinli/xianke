@@ -2,7 +2,7 @@
 
 > **部分取代（2026-12-01）**：错误码生成与错误文案键由 [ADR-0094](./0094-error-model-kratos-v3-official.md) 取代——错误文案随服务 `message` 发布，不进文案表；文案表只保留非错误文案。埋点部分仍有效。
 
-业务错误码由 proto 生成（`protoc-gen-go-errors`，禁止手写 string 错误码）；用户可见文案以「错误码 + 场景」为 key，存放在 `platform` 的文案表，按端/城市下发，前端只渲染、不硬编码。埋点走自建通道：客户端批量（≤20 条/次、失败重试 ≤3）POST 接入层 `/track`，接入层校验后写 RocketMQ，`platform` 落 `metric_event` 分区表；不接第三方分析 SDK。
+业务错误码由 proto 生成（每服务 `error_reason.proto` 的 `ErrorReason`，机制见 ADR-0094；禁止手写 reason 字符串或裸 `errors.New` 对外）；错误文案随服务 `message` 发布，不进文案表，文案表只放非错误文案（按场景 + 端 + 可选城市定位）；前端只渲染后端 `message`、不硬编码业务文案。埋点走自建通道：客户端批量（≤20 条/次、失败重试 ≤3）POST 接入层 `/track`，接入层校验后写 RocketMQ，`platform` 落 `metric_event` 分区表；不接第三方分析 SDK。
 
 ## 背景
 
@@ -10,9 +10,9 @@
 
 ## 决定
 
-- 错误码是 proto enum，`protoc-gen-go-errors` 生成 Go 常量与文案默认值；**代码里不允许出现裸 `errors.New("...")` 作为对外错误**。
-- 文案表：`copy_key`（错误码 + 场景 + 端）、`locale`、`text`、生效版本；由配置中心承载（ADR-0020），前端启动时拉一次并按需增量。
-- 未命中文案：显示兜底文案「操作失败，请稍后再试」并上报一条 `copy_miss` 指标，不显示错误码本身。
+- ~~错误码是 proto enum，`protoc-gen-go-errors` 生成 Go 常量与文案默认值~~ 已被 ADR-0094 取代：错误码是每服务 `error_reason.proto` 的朴素 enum、`protoc-gen-go` 生成；错误文案随服务 `message` 发布，不进文案表；**代码里不允许裸 `errors.New("...")` 作为对外错误**。
+- 文案表：`copy_key`（场景 + 端，**只服务非错误文案**）、`locale`、`text`、生效版本；由配置中心承载（ADR-0020），前端启动时拉一次并按需增量。
+- 非错误文案未命中：显示兜底文案并上报 `copy_miss` 指标，不显示错误码本身。
 - 埋点：客户端本地队列 → 批量上报 →接入层校验（事件名白名单、字段 schema、去重 id）→ RocketMQ → `platform` 落 `metric_event`（分区表，按天）。丢弃策略：队列上限 500 条，超限丢最旧并计数。
 - 埋点字段 schema 与事件白名单在代码里声明，CI 校验客户端上报的事件名都已注册。
 

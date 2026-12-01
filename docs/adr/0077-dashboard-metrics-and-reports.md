@@ -87,6 +87,6 @@ ADR-0057 定了「口径集中 `metric_def`、看板 T+1、实时只三个数、
 - `platform.metric_def` 增加 `version`、`owner`、`threshold_hint`；`metric_daily` 按 `(metric_key, version, dim_type, dim_id, biz_date)` 唯一，允许同一天存在两个版本（切换日）。
 - 看板页面固定三张（集团/城市/门店），同一组件按维度渲染；页面清单更新 `docs/admin-pages.md` 的经营看板域（含 13 指标键与权限点）。
 - 实时三数（下单/支付成功/超时取消）沿用 ADR-0057 的 60s 缓存，不进 T+1 表；其余指标只走 T+1。
-- 周报/月报生成进 `platform` 的 `job` 表（ADR-0031），产物存对象存储 + 24h 签名链接（ADR-0031），不落业务库。
+- 周报/月报生成进 `platform` 的 `job` 表（ADR-0031），产物存对象存储、24 小时过期、下载用 15 分钟签名链接（ADR-0031），不落业务库。
 - 阈值告警复用 Alertmanager 与 P2 日报通道；告警规则与阈值键一一对应，CI 校验键存在（与 ADR-0058 的降级开关矩阵同一做法）。
 - 指标口径的 SQL 实现只在 `platform` 一处，`catalog`/`trade`/`fulfillment`/`member` 只提供日结导出（ADR-0011），不各自算指标。

@@ -9,7 +9,7 @@
 ## 校验走端口，不直连
 
 - `IdentityProvider.Verify(name, idNo)` 是端口（依赖放使用方，ADR-0028），实现是第三方二要素接口；超时 3s、熔断按「依赖+操作」（ADR-0028）、失败分类（网络/业务拒绝/参数错）。
-- **降级策略是拒绝**：第三方不可用时，允许用户提交（进 `reviewing`），但**交易链路按未实名拦截**——下单与支付入口返回统一的「需完成实名」错误码与文案键。不做「先放行、后补审」。
+- **降级策略是拒绝**：第三方不可用时，允许用户提交（进 `reviewing`），但**交易链路按未实名拦截**——下单与支付入口返回统一的「需完成实名」`reason` 与 `message`（错误文案随服务发布，ADR-0094）。不做「先放行、后补审」。
 - 审核结果可异步回调（端口提供 `Query`），回调验签复用 `/callback/<channel>` 的通道（ADR-0028）。
 
 ## 存储：密文 + 哈希，注销保留哈希
@@ -42,6 +42,6 @@
 
 - `member.realname` 表：`user_id` 唯一、`state`、`reason_code`、`name_cipher`、`id_no_cipher`、`id_no_hash`、`provider`、`provider_request_id`、`reviewed_at`。
 - `reviewing` 超过 24 小时无回调 → 建工单（ADR-0047）并提示用户重试。
-- 门槛错误码进 proto 生成（ADR-0034），文案键进 `copy`；小程序在「我的」页给实名入口与状态。
+- 门槛 `reason` 进调用方服务（`trade`/`member`）的 `api/<svc>/v1/error_reason.proto`（ADR-0094），`message` 随服务发布；只有非错误提示文案才进 `copy`。小程序在「我的」页给实名入口与状态。
 - `docs/admin-pages.md` 客服域加「实名审核查询」（只读 + 掩码 + 审计）。
 - 合规留存口径写进 `docs/runbook.md` 上线检查表（ADR-0063）。

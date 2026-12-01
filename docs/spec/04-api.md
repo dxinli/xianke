@@ -6,17 +6,17 @@
 
 ## 0.1 阅读与编号约定
 
-- 规范用语 `MUST`/`MUST NOT`/`SHOULD`/`MAY`；条款编号 `API-<区>-<序号>`（`def` 定义 / `err` 错误 / `auth` 鉴权 / `idem` 幂等 / `page` 分页 / `ver` 版本 / `gen` 生成）。
+- 规范用语 `MUST`/`MUST NOT`/`SHOULD`/`MAY`；条款编号 `API-<区>-<序号>`（`def` 定义 / `gen` 生成 / `err` 错误 / `auth` 鉴权 / `idem` 幂等与重试 / `page` 分页与导出 / `lim` 限流 / `in` 服务间 / `cb` 回调 / `ver` 版本）。
 - 改动任何 `MUST` 时必须同时改对应 ADR 与 `docs/agents/rules/contracts-and-clients.md`。
 
 ## 1. 定义与生成
 
 - **API-def-01** `MUST`：接口先写 proto（`api/<svc>/v1/`），再生成服务端与客户端；`MUST NOT` 手写路由或手写 HTTP 结构体（ADR-0002）。
-- **API-def-02** `MUST`：一个 `.proto` 对应一个服务的一个版本目录；文件按资源拆分（`order.proto`、`refund.proto`），`MUST NOT` 单文件放全服务端点。
+- **API-def-02** `MUST`：一个 `.proto` 只声明一个 `service`，且该 `service` 的全部方法都在同一个文件里（protoc 不允许 `service` 跨文件）；端点按资源拆分时拆成多个 `service`（如 `OrderService`、`RefundService`），`MUST NOT` 单文件承载全服务端点。
 - **API-def-03** `MUST`：HTTP 映射显式声明（`google.api.http`），路径 `/v1/<resource>`，动作型 RPC 用 `:verb` 后缀（如 `/v1/orders/{order_no}:cancel`）。
 - **API-def-04** `MUST`：请求/响应消息不复用领域内部结构；字段命名与 `GLOSSARY.md` 对齐，`MUST NOT` 出现同义异名（`store_id` vs `shop_id`）。
 - **API-gen-01** `MUST`：生成物入库，CI 跑 `make gen && git diff --exit-code`；生成失败的 proto 视为未提交。
-- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main），`buf.gen.yaml` 负责生成 Go/TS/validate/openapi；破坏性变更 CI 阻断（ADR-0002）。
+- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分三个模板由 `kratos-kit` 依次串联——`buf.gen.yaml`（Go/gRPC/HTTP/TS）、`buf.gen.validate.yaml`（validate，跳过纯枚举文件）、`buf.gen.openapi.yaml`（只取接入层 `api/storefront`、`api/staff`，`inputs.paths` 白名单）；破坏性变更 CI 阻断（ADR-0002、ADR-0023）。
 - **API-gen-03** `MUST`：客户端类型只从 `clients/packages/types` 取，`MUST NOT` 各端手抄接口结构。
 
 ## 2. 错误码
@@ -29,39 +29,54 @@
 
 ## 3. 鉴权与请求头
 
-- **API-auth-01** `MUST`：用户侧令牌走 `Authorization: Bearer <opaque>`；后台 sidecar 走 `X-Scope`（签名 + 过期）与 `X-Request-Id`（ADR-0027、ADR-0041）。
-- **API-auth-02** `MUST`：每个对外方法在 proto 注释里声明权限点（`perm: order.cancel`），漏声明默认拒绝；后台方法必须带 `scope` 参数（ADR-0073）。
-- **API-auth-03** `MUST`：`X-Request-Id` 贯穿接入层→ 服务 → 日志 → outbox → 审计，缺失由入口生成，`MUST NOT` 丢弃。
-- **API-auth-04** `MUST`：客户端版本门禁在接入层统一校验（`min_version.<client>`），低于下限返回固定错误码 + 升级引导（ADR-0043）。
+- **API-auth-01** `MUST`：用户侧令牌走 `Authorization: Bearer <opaque>`；后台请求由接入层（`staff` 部署单元，**不是独立 sidecar**）注入 `X-Scope`（签名 + 过期）与 `X-Request-Id`；`storefront` 与 `staff` 按调用方身份隔离，`MUST NOT` 互相代发（ADR-0002、ADR-0027）。
+- **API-auth-02** `MUST`：每个对外方法在 proto 注释里声明权限点（`perm: order.cancel`），并在代码里登记同一映射，两者不一致 CI 阻断；漏声明默认拒绝（ADR-0073）。**数据范围 `MUST NOT` 出现在请求体或 query**：后台方法的数据范围只来自签名 `X-Scope`，服务端把它作为 Repo 的第一个参数（ADR-0027、`09-security.md` SEC-authz-03）。
+- **API-auth-03** `MUST`：`X-Request-Id` 贯穿接入层 → 服务 → 日志 → outbox → 审计，缺失由入口生成，`MUST NOT` 丢弃（`09-security.md` SEC-audit-03）。
+- **API-auth-04** `MUST`：客户端版本门禁在接入层统一校验（`min_version.<client>`），低于下限返回固定 `reason` + 升级引导（ADR-0043）。
 
 ## 4. 幂等与重试
 
-- **API-idem-01** `MUST`：所有写接口接受 `idempotency_key`，服务端 PG 24h 去重（`(scope, key)` 唯一），重复请求返回首次结果（ADR-0008）。
-- **API-idem-02** `MUST`：客户端只对「幂等键相同 + 明确可重试错误码」重试，最多 2 次；`MUST NOT` 对超时未知结果的请求换新幂等键重试（ADR-0028）。
-- **API-idem-03** `MUST`：支付与退款类接口的超时上限 10s，其余 3s；超时返回可重试错误码而非挂起（ADR-0028）。
+- **API-idem-01** `MUST`：幂等按调用方分三类，`MUST NOT` 一刀切——①用户侧写接口：请求体带 `idempotency_key`，PG 24h 去重、`(user_id, key)` 唯一，重复返回首次成功结果；②支付回调：不用本组件，靠渠道 `transaction_id` 唯一索引；③开放接口：用 `request_id`（ADR-0008、ADR-0055）。
+- **API-idem-02** `MUST`：客户端只对「同一个 `idempotency_key` + 可重试状态」重试，最多 2 次；可重试 = `429`/`5xx`（必须带 `Retry-After`），**带 `reason` 的 4xx 一律不可重试**；超时结果未知时 `MUST NOT` 换新幂等键重试（ADR-0008、ADR-0096）。
+- **API-idem-03** `MUST`：入站截止时间由接入层强制——支付与退款类 10s、其余 3s；超时返回可重试错误（`504`/`503` + `Retry-After`）而非挂起（ADR-0096）。
+- **API-idem-04** `MUST`：幂等快照只对成功响应落盘（状态 + 响应体 + `code`）；业务拒绝 `MUST NOT` 落快照并立即释放占位，后续请求重新执行；同键并发时等待首个请求完结、返回同一结果。`idempotency_key` 由客户端生成，≤64 字符 `[A-Za-z0-9_-]`，服务端只校验格式、不解释语义（ADR-0008）。
 
 ## 5. 分页、过滤与导出
 
 - **API-page-01** `MUST`：列表用 keyset 分页（`page_token` + `page_size`），`page_size` 默认 20、上限 100；`MUST NOT` 提供深 `OFFSET`。
-- **API-page-02** `MUST`：过滤参数白名单化（枚举/固定字段），`MUST NOT` 接受任意字段名排序或过滤（ADR-0022）。
-- **API-page-03** `MUST`：导出 ≤5 万行同步流式，超过走异步任务 + 24h 签名链接（ADR-0031）。
+- **API-page-02** `MUST`：过滤参数白名单化（枚举/固定字段），排序字段与列名只走白名单（同 `pkg/querybuilder`），`MUST NOT` 接受任意字段名排序或过滤（ADR-0022）。
+- **API-page-03** `MUST`：导出阈值取配置 `export.sync_max_rows`（默认 5 万），`MUST NOT` 写死；超过走异步导出任务（创建返回 `job_id`、完成发站内消息、下载用 **15 分钟**签名链接直连对象存储，服务端不代理文件流量）；导出受 `scope` 约束并写审计；明文导出另需 `export_plain` 审批，CSV 每行末列 `__watermark`（`<export_id>:<staff_id>:<unix_ts>`）且首行带同信息注释（ADR-0031、`09-security.md` SEC-in-04 / SEC-in-08）。
 
-## 6. 版本与兼容
+## 6. 限流
 
-- **API-ver-01** `MUST`：只有 `v1`；只增不破——加字段、加 RPC 允许，删字段、改类型、改语义禁止（ADR-0043）。
+- **API-lim-01** `MUST`：超限返回 `429` + `Retry-After` + `reason`（`RATE_LIMITED` 或 `QUOTA_EXHAUSTED`），`MUST NOT` 用 5xx 或自定义数字码；分层与维度见 `02-nfr.md` NFR-lim-01..03（ADR-0030）。
+
+## 7. 服务间与回调
+
+- **API-in-01** `MUST`：服务间只走 gRPC，服务层 `MUST NOT` 暴露 HTTP；`google.api.http` 只出现在接入层 proto，公开 openapi 只由接入层生成（`buf.gen.openapi.yaml`）。gRPC metadata 带 `caller_service`，白名单在 `platform` 声明；无用户上下文的调用只能访问内部/聚合接口，`MUST NOT` 直查单据表（ADR-0002、ADR-0073）。
+  - **S0 例外**：`/v1/<svc>/ping` 是骨架期占位，`07-plan.md` 的 S0 验收以它验证 proto → wire → service → sqlc → PG；它带 `google.api.http` 但不进公开文档，S1 收口时删除服务层 HTTP 注册。
+- **API-cb-01** `MUST`：第三方回调走 `/callback/<channel>`（或接入层专用的未鉴权路由），`MUST NOT` 校验用户令牌，改为验签 + 渠道 `transaction_id` 唯一索引防重，`MUST NOT` 进入 `idempotency_key` 组件；回调入口有独立限流档（ADR-0008、ADR-0028、ADR-0030）。
+
+## 8. 版本与兼容
+
+- **API-ver-01** `MUST`：只有 `v1`；只增不破——加字段、加 RPC 允许，删字段、改类型、改语义禁止；客户端 `MUST` 容忍未知字段（新增字段不得导致解析失败），`int64` 在 JSON 中为字符串（ADR-0002、ADR-0043）。
 - **API-ver-02** `MUST`：废弃走「proto 标 `deprecated` + 保留 ≥1 个发布周期 + 以客户端版本下线数据为依据」再删（ADR-0043）。
 - **API-ver-03** `MUST`：后端先行、前端滞后（expand 先上），`MUST NOT` 后端与客户端同窗口发布破坏性变更（ADR-0043）。
 
-## 7. 与其它规格的边界
+## 9. 与其它规格的边界
 
 | 内容 | 归属 |
 | --- | --- |
 | 端点、字段、枚举、错误码 | `api/<svc>/v1/*.proto`（**唯一权威**）+ 生成物 |
+| 错误模型与 HTTP 语义 | 本文 §2、ADR-0094（`code`/`reason`/`message`/`metadata`） |
+| 错误文案与非错误文案 | 错误 `message` 随服务发布；非错误文案走 `platform` 文案表（ADR-0034） |
 | 鉴权与权限点语义 | `SEC-authz-01`–`SEC-authz-07`、`docs/admin-pages.md` |
+| 开放接口 `/open/v1` | `docs/agents/rules/contracts-and-clients.md`、ADR-0055 |
 | 数据库字段映射 | `03-data.md`（约定）与迁移 |
 | 客户端展示与交互 | `05-fsd/`、issue |
 | 契约测试与门禁 | `06-test.md` |
+| 攻击面清单 | 随端点权威（proto）在变更单里维护，不在本文复制端点 |
 
-## 8. 条款索引
+## 10. 条款索引
 
-`API-def-01..04` · `API-gen-01..03` · `API-err-01..05` · `API-auth-01..04` · `API-idem-01..03` · `API-page-01..03` · `API-ver-01..03`。共 25 条。
+`API-def-01..04` · `API-gen-01..03` · `API-err-01..05` · `API-auth-01..04` · `API-idem-01..04` · `API-page-01..03` · `API-lim-01` · `API-in-01` · `API-cb-01` · `API-ver-01..03`。共 29 条。

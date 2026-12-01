@@ -1,0 +1,26 @@
+version: v2
+# 公开 OpenAPI 只由接入层 proto 生成（ADR-0073、04-api `API-in-01`）：
+# 服务层 proto 不标 google.api.http，且这里再用 `inputs.paths` 白名单限定一层，
+# 防止团队忘了规则时把内部 RPC 漏进公开文档。
+#
+# 为什么必须单独一份模板：buf v2 的 `inputs` 是整轮生效的，给 buf.gen.yaml 加
+# `inputs.paths` 会连 Go/TS 插件一起过滤；而插件级只能过滤 `types`（消息），
+# 过滤不了文件。`strategy: all` 也不能改 `directory`——每份 proto 都会写同名
+# openapi.yaml 互相覆盖。所以 openapi 单独一轮跑，由 kratos-kit 与 gen.mk 串联。
+#
+# 服务层占位 ping 在 S0 骨架期仍带 google.api.http（`07-plan.md` S0 验收要
+# `GET /v1/<svc>/ping`）；这里只按目录白名单取接入层，保证它不出现在公开文档。
+plugins:
+  - local: protoc-gen-openapi
+    out: docs/openapi
+    strategy: all
+    opt:
+      - fq_schema_naming=true
+      - default_response=false
+      - title=xianke-api
+      - version=1.0.0
+inputs:
+  - directory: .
+    paths:
+      - api/storefront
+      - api/staff

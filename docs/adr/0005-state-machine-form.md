@@ -1,6 +1,6 @@
 # 三维状态机用代码内的转移表
 
-`order.status` / `fulfillment_status` / `refund_status` 三个维度各有一张**代码内转移表**（`from → to` + 守卫条件），状态值以 int 枚举入库。所有状态变更只经 `trade` 的 `Transition` 入口，在同一事务里写 `order_status_logs` 与 outbox。
+`order.status` / `fulfillment_status` / `refund_status` 三个维度各有一张**代码内转移表**（`from → to` + 守卫条件），状态值以 DB `ENUM` 入库（ADR-0070）。所有状态变更只经 `trade` 的 `Transition` 入口，在同一事务里写 `order_status_log` 与 outbox。
 
 ## Considered Options
 

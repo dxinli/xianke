@@ -17,6 +17,22 @@
 5. **缓存**：任何缓存键必须含 scope 维度（如 `city_ids` 的稳定摘要），跨 scope 复用视为数据泄漏。
 6. **生效时延**：权限变更 ≤ 1 分钟生效（scope 缓存 TTL 60s，变更时主动失效）。
 
+### 补充：`X-Scope` 的编码（2026-12 定，语义见 `04-api.md` API-auth-01/02）
+
+头名固定 `X-Scope`，值 `v1.<base64url(payload)>.<base64url(hmac)>`；`payload` 是 JSON：
+
+```json
+{"v":1,"sub":"<staff_id>","role":"store_manager","perm_version":7,
+ "perm_bits":"<base64>","city_ids":["310100"],"store_ids":["3101","3102"],
+ "category_ids":[],"exp":1767225600,"kid":"k2"}
+```
+
+- 签名 `HMAC-SHA256`，密钥只走 env/KMS，`kid` 支持轮换；**验签失败即拒**（按拒绝处理，不放行），`exp` ≤ 60s。
+- `store_ids`/`city_ids` 明列，**上限 200 个 id**；超限用 `"*"`，只发给全量角色（`platform_admin`）。
+- `perm_bits` 是 `platform` `perm_def.id` 的位图（base64），未知位忽略、未知权限点视为无权限（fail closed）。
+- **请求体与 query 里禁止出现 scope**；服务端只认这个头，不读客户端自报的范围。
+- 缓存键用 `sha256(scope 部分)` 的前 16 字节做维度，不存原集合。
+
 ## 后果
 
 - 后台的每条查询都必须显式带 scope，写法比"裸查询"啰嗦，但漏传是编译错误而不是线上越权。

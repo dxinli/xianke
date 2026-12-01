@@ -158,7 +158,17 @@ func runBuf(root string) error {
 	if err := runCommand(root, "buf", "generate"); err != nil {
 		return err
 	}
-	return runValidate(root)
+	if err := runValidate(root); err != nil {
+		return err
+	}
+	return runOpenAPI(root)
+}
+
+// runOpenAPI 单独跑 openapi 模板：公开文档只由接入层（storefront/staff）生成，
+// 服务层 RPC 不进公开文档（ADR-0073、04-api API-in-01）。模板用 inputs.paths
+// 白名单限定，不能把 openapi 插件放回 buf.gen.yaml——那会扫全部 proto。
+func runOpenAPI(root string) error {
+	return runCommand(root, "buf", "generate", "--template", "buf.gen.openapi.yaml")
 }
 
 // runValidate 单独跑 validate 模板。protoc-gen-validate 按文件生成，

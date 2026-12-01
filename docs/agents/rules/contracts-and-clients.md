@@ -14,8 +14,7 @@
 - 门店工作台前台可见时 **15 秒轮询**工作台摘要、后台停止；骑手 H5 **10 秒轮询**派单；派单超时由 `fulfillment` 触发短信兜底并改派。**不建 WebSocket/SSE，不接厂商推送 SDK**。见 `docs/adr/0032-client-realtime-polling.md`。
 - 轮询必须走接入层聚合接口（一次返回页面所需全部字段），禁止页面并发发多个轮询；失败按指数退避，恢复后立即拉一次。
 - 商品搜索在 PG 内做：`pg_trgm` + 类目/门店可售过滤 + 排序；门店可售是**搜索硬条件**；结果缓存 key 含门店与 `price_version`，分页 ≤100 条。见 `docs/adr/0033-search-in-postgres.md`。
-- 业务错误码 = 每服务 `api/<svc>/v1/error_reason.proto` 的 `ErrorReason` enum（`protoc-gen-go` 生成常量）；`reason` 是客户端分支的唯一业务身份，`code` 是 HTTP 状态，`message` 是随服务发布的中文文案；**禁止手写 reason 字符串或裸 `errors.New` 对外**。接入层原样透传下游 reason/code/message，不翻译。见 `docs/adr/0094-error-model-kratos-v3-official.md`。
-- 文案表只承载**非错误**文案（活动、通知模板、字典 label），按「场景 + 端 + 可选城市」定位；错误文案不进文案表，未命中兜底的 `copy_miss` 只针对非错误文案。见 `docs/adr/0034-client-contract-copy-and-telemetry.md`。
+- 错误契约的正文见 `04-api.md` `API-err-01..05`（`reason`/`code`/`message`，ADR-0094）：客户端只按 `reason` 分支、展示后端 `message`，不手写业务文案；文案表只承载**非错误**文案（活动、通知模板、字典 label），未命中兜底的 `copy_miss` 也只针对非错误文案（ADR-0034）。
 - 埋点走自建通道：客户端批量（≤20 条/次、重试 ≤3、队列上限 500 条丢最旧）POST 接入层 `/track` → 校验 → RocketMQ → `platform.metric_event`（按天分区）；事件名白名单与字段 schema 在代码声明，CI 校验。**不接第三方分析 SDK**。
 
 ## 运营后台与信息架构
@@ -28,9 +27,7 @@
 
 ## API 版本与客户端兼容
 
-- 接口只有 **v1**：变更「只增不破」——破坏性改动只能新增字段（客户端必须容忍未知字段）或新增 RPC；老接口标 `deprecated` 不删，删除与行为变更至少晚一个发布周期，并以客户端版本下线数据为据。见 `docs/adr/0043-api-versioning-and-client-compat.md`。
-- **后端先行、前端滞后**：后端先上兼容旧客户端的 expand 改动，前端后发；不允许前后端同窗口发布。
-- 客户端最低版本由 `min_version.<client>` 配置控制，接入层校验（小程序包版本 + 基础库、Android `versionCode`、H5 构建号），低于下限返回统一错误码 + 升级引导；配置进 `platform` 并留审计。
+- 版本策略的正文见 `04-api.md` `API-ver-01..03`（只有 v1、只增不破、后端先行）；这里只补客户端的取值来源：`min_version.<client>` 由 `platform` 配置，接入层校验（小程序包版本 + 基础库、Android `versionCode`、H5 构建号），低于下限返回固定 reason + 升级引导，配置变更留审计。
 
 ## 客户端稳定性与错误上报
 
