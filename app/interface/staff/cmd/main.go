@@ -58,5 +58,7 @@ func main() {
 // 为什么不用 kratos 的 env source：它把环境变量名当作扁平 key（按 "." 切分），
 // 无法映射到嵌套配置；所以秘密项在这里显式覆盖，其余仍由文件决定。
 func applyEnv(bc *conf.Bootstrap) {
-	_ = bc
+	if v := os.Getenv("XIANKE_CLIENTS_FULFILLMENT_ENDPOINT"); v != "" && bc.Clients != nil && bc.Clients.Fulfillment != nil {
+		bc.Clients.Fulfillment.Endpoint = v
+	}
 }
