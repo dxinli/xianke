@@ -12,7 +12,7 @@ import (
 )
 
 // NewHTTPServer 注册生成的 HTTP handler。
-func NewHTTPServer(c *conf.ServerHTTP, svc *service.StaffService) *http.Server {
+func NewHTTPServer(c *conf.ServerHTTP, svc *service.StaffService, storeSvc *service.StoreService) *http.Server {
 	timeout, err := c.HTTPTimeout()
 	if err != nil {
 		panic(err) // 配置错误在 main 的 Validate 阶段已暴露；这里只是兜底。
@@ -21,8 +21,10 @@ func NewHTTPServer(c *conf.ServerHTTP, svc *service.StaffService) *http.Server {
 		http.Address(c.Address),
 		http.Network(c.Network),
 		http.Timeout(timeout),
+		http.Middleware(devScopeMiddleware()),
 	)
 	v1.RegisterStaffHTTPServer(srv, svc)
+	v1.RegisterStoreServiceHTTPServer(srv, storeSvc)
 	// /healthz 只回答「进程活着」，不查依赖：依赖不可用时的行为由降级矩阵决定
 	// （docs/runbook.md OP-deg），把 DB/Redis 探测塞进 liveness 会让一次抖动引发重启风暴。
 	srv.HandleFunc("/healthz", func(w nethttp.ResponseWriter, _ *nethttp.Request) {

@@ -9,6 +9,7 @@ package wire
 import (
 	"github.com/dxinli/xianke/app/interface/staff/internal/biz"
 	"github.com/dxinli/xianke/app/interface/staff/internal/conf"
+	"github.com/dxinli/xianke/app/interface/staff/internal/data"
 	"github.com/dxinli/xianke/app/interface/staff/internal/server"
 	"github.com/dxinli/xianke/app/interface/staff/internal/service"
 	"github.com/go-kratos/kratos/v3"
@@ -21,8 +22,16 @@ func InitializeApp(c *conf.Bootstrap, logger *slog.Logger) (*kratos.App, func(),
 	serverHTTP := provideServerHTTP(c)
 	staffUsecase := biz.NewStaffUsecase()
 	staffService := service.NewStaffService(staffUsecase)
-	httpServer := server.NewHTTPServer(serverHTTP, staffService)
+	clients := provideClients(c)
+	dataClients, cleanup, err := data.NewClients(clients)
+	if err != nil {
+		return nil, nil, err
+	}
+	storeUsecase := biz.NewStoreUsecase(dataClients)
+	storeService := service.NewStoreService(storeUsecase)
+	httpServer := server.NewHTTPServer(serverHTTP, staffService, storeService)
 	app := newApp(logger, httpServer)
 	return app, func() {
+		cleanup()
 	}, nil
 }

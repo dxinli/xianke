@@ -17,4 +17,7 @@ enum ErrorReason {
   // 门店不存在，或不在当前登录账号的数据范围（scope）内。
   // 与 fulfillment 的 STORE_NOT_FOUND 保持同一 reason 字符串，客户端只按字符串分支。
   STORE_NOT_FOUND = 1;
+
+  // 当前账号缺少该接口要求的权限点（BFF 自己拒绝，不下发下游）。
+  PERMISSION_DENIED = 2;
 }
