@@ -6,7 +6,7 @@ on:
 
 # CI 八项门禁（ADR-0035 / engineering-and-ops 的「测试与门禁」）。
 # 版本不写死在 YAML 里：Go 见 go.mod 的 toolchain 行（go-version-file 读取），
-# 生成器与 golangci-lint 见 tools/toolchain.env（本地 bash tools/install-tools.sh 同源）。
+# 生成器与 golangci-lint 见 mise.toml（jdx/mise-action 读取，mise 数据目录走 CI 缓存）。
 jobs:
   gates:
     runs-on: ubuntu-latest
@@ -18,21 +18,13 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: false
+          cache: true
 
-      - name: 0. 装工具链（版本来自 tools/toolchain.env）
-        run: |
-          set -a; . tools/toolchain.env; set +a
-          go install "google.golang.org/protobuf/cmd/protoc-gen-go@${PROTOC_GEN_GO_VERSION}"
-          go install "google.golang.org/grpc/cmd/protoc-gen-go-grpc@${PROTOC_GEN_GO_GRPC_VERSION}"
-          go install "github.com/bufbuild/buf/cmd/buf@${BUF_VERSION}"
-          go install "github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}"
-          go install "github.com/pressly/goose/v3/cmd/goose@${GOOSE_VERSION}"
-          go install "github.com/google/wire/cmd/wire@${WIRE_VERSION}"
-          go install "github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3@${KRATOS_PLUGIN_VERSION}"
-          go install "github.com/go-kratos/kratos/cmd/protoc-gen-go-errors/v3@${KRATOS_PLUGIN_VERSION}"
-          go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}"
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      # mise.toml 是工具版本唯一事实源；cache 命中时只做 PATH 注入，不重新编译工具。
+      - name: 0. 装工具链（版本来自 mise.toml）
+        uses: jdx/mise-action@v5
+        with:
+          cache: true
 
       - name: 1-2. build + vet
         run: go build ./... && go vet ./...
@@ -73,17 +65,19 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          cache: false
-      - name: 装 goose（版本来自 tools/toolchain.env）
-        run: |
-          set -a; . tools/toolchain.env; set +a
-          go install "github.com/pressly/goose/v3/cmd/goose@${GOOSE_VERSION}"
-          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+          cache: true
+      # 只装 goose；独立 cache key，避免把 gates 的完整工具集缓存冲掉。
+      - name: 装 goose（版本来自 mise.toml）
+        uses: jdx/mise-action@v5
+        with:
+          cache: true
+          cache_key_prefix: mise-integration-v1
+          install_args: "go:github.com/pressly/goose/v3/cmd/goose"
       - name: 真 PG 集成测试
         env:
           XIANKE_TEST_DATABASE_SOURCE: postgres://app:app@127.0.0.1:5432/xianke_test?sslmode=disable
         run: |
-          for s in app/*/; do
-            if [ -d "$s/migrations" ]; then (cd "$s" && goose -dir migrations postgres "$XIANKE_TEST_DATABASE_SOURCE" up); fi
+          for d in app/service/*/ app/interface/*/; do
+            if [ -d "$d/migrations" ]; then (cd "$d" && goose -dir migrations postgres "$XIANKE_TEST_DATABASE_SOURCE" up); fi
           done
           go test -tags=integration ./app/... -count=1

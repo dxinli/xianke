@@ -16,7 +16,7 @@
 4. **搬迁一致性**：单事务内分批「`INSERT INTO archive.<t> SELECT ... ORDER BY id LIMIT n` + `DELETE ... RETURNING`」，删除计数必须等于插入计数，不等即回滚；任务按 `id` 游标推进，幂等可重入。
 5. **保留策略的声明**：代码内一张策略表（表名 / 时间列 / 期限 / 动作 `archive | delete | anonymize`），由**一个**定时任务驱动，不给每张表各写清理任务。
 6. **非单据类到期动作共用同一套**：审计日志 1 年 `delete`、身份影像 90 天 `delete`、注销用户 PII `anonymize`（保留不可逆哈希用于对账与防重注册）、评价与内容 3 年 `archive`。
-7. **归档库自己的 schema** 也由迁移管理：源文件放 `app/<svc>/migrations/archive/`，入口 `migrate-<svc>-archive`，与主库迁移同一台迁移机、同一个 goose 版本（见 ADR-0024）。
+7. **归档库自己的 schema** 也由迁移管理：源文件放 `app/service/<svc>/migrations/archive/`，入口 `migrate-<svc>-archive`，与主库迁移同一台迁移机、同一个 goose 版本（见 ADR-0024）。
 
 ## 后果
 

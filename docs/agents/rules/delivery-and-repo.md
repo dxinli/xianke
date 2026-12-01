@@ -17,8 +17,8 @@
 
 ## 仓库
 
-- 单仓 monorepo，后端**只有一个 `go.mod`**：`app/<svc>`（服务实现）、`api/<svc>/v1`（契约与生成的 Go 同目录）、`pkg/`（机制库）、`tools/`（生成器与脚手架）、`clients/{miniapp,admin-web,rider-h5,store-android}`、`packages/{types,api-client,capabilities}`、`deploy/`。见 `docs/adr/0021-monorepo-layout.md`。
-- 服务边界不靠 module，靠 `depguard` 三条规则：① 一个 `app/<svc>/**` 不许 import 另一个 `app/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。CI 必须跑。
+- 单仓 monorepo，后端**只有一个 `go.mod`**：`app/{service,interface}/<svc>`（`service` 领域服务、`interface` BFF/接入层）、`api/<svc>/v1`（契约与生成的 Go 同目录）、`pkg/`（机制库）、`tools/`（生成器与脚手架）、`clients/{storefront,admin,rider,store}`、`clients/packages/{types,api-client,capabilities}`、`deploy/`。前端子目录不带 web/h5/android 端名，`storefront` 与 Kratos 接入单元同名。见 `docs/adr/0021-monorepo-layout.md`。
+- 服务边界不靠 module，靠 `depguard` 三条规则：① 一个 `app/<layer>/<svc>/**` 不许 import 另一个 `app/*/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。CI 必须跑。
 - `internal` 保持 Kratos 三段：`service`（传输层校验与协议转换）→ `biz`（用例与纯逻辑）→ `data`（`sqlcgen` 与 pgx 仓储、outbox 写入）；**不加 `domain`/`model` 层**。
 - 两套构建并存：TS 侧 pnpm workspace；Android 侧 Gradle。CI 按改动路径过滤，不跑全量。
 - 业务规则与数据模型只有一套；端差异收敛在能力适配层 + 配置开关，不在各端各写一份规则。
@@ -54,18 +54,18 @@
 ## 技术栈
 
 - 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。契约 buf 双模板、wire 注入、生成器在 `tools/` 经 `go generate` 触发（ADR-0023）。
-- 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/<svc>/internal/data/sqlcgen`，schema 指 `app/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
+- 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
 - 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
 - `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。
 - goose 是唯一 schema 源，生成物入库、CI `make gen && git diff --exit-code`；迁移文件名零填充；sqlc 吃 goose 已 spike（v1.31.1）：ENUM、限定名 + `IF NOT EXISTS`、`DO $$`、分区、生成列、`RENAME` 可用，复杂 DDL 先补 spike 用例。
 
 ## 代码生成
 
-- 只生成七类：proto（Go/TS/openapi）、wire 注入、业务错误码（`protoc-gen-go-errors`，禁止手写 string 错误码）、配置 schema 与 `Validate()`、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-gen --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `client.go`；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
+- 只生成七类：proto（Go/TS/openapi）、wire 注入、业务错误码（`protoc-gen-go-errors`，禁止手写 string 错误码）、配置 schema 与 `Validate()`、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-gen --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（出站 client 归 data）；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
 - **不生成**：Repo/DAO 抽象层、写路径白名单语句、HTTP handler、状态机守卫。
 - 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
-- 迁移跟库走：`app/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`）。`configs/config.yaml` 只放结构与不敏感默认值，DSN/支付密钥/MQ 口令一律走环境变量。
-- 服务列表由根 `Makefile` 用 `ls -d app/*/` 自动发现；共享目标在 `makefile.svc`，每个 `app/<svc>/Makefile` 只有 `APP_NAME := x` + `include ../../makefile.svc` 两行。
+- 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）。`configs/config.yaml` 只放结构与不敏感默认值，DSN/支付密钥/MQ 口令一律走环境变量。
+- 服务列表由 `script/make-rules/common.mk` 用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；根 `Makefile` 只转发，实现按主题在 `script/make-rules/*.mk`；单单元能独立跑的目标在 `script/make-rules/unit.mk`（`build/test/fmt/vet/run/env/clean/migrate`），每个 `app/<layer>/<svc>/Makefile` 只有 `include ../../../script/make-rules/unit.mk` 一行；全量编排仍由根 `Makefile` 负责。
 
 ## 迁移执行
 

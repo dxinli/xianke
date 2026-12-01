@@ -1,12 +1,12 @@
 # 单 module 大仓，`app/` + `api/` + `clients/`，边界由 lint 焊
 
-后端目录采用 Kratos 心智：`app/<svc>`（服务实现，含 `cmd/`、`configs/`、`internal/{conf,server,service,biz,data}`、`migrations/`）与 `api/<svc>/v1`（proto 契约与生成的 Go 代码同目录）。C 端与后台前端放 `clients/{miniapp,admin-web,rider-h5,store-android}`，共享 TS 包放 `packages/`，机制库放 `pkg/`，生成器放 `tools/`，部署放 `deploy/`。
+后端目录采用 Kratos 心智：`app/<layer>/<svc>`（服务实现，含 `cmd/`、`configs/`、`internal/{conf,server,service,biz,data}`；领域服务另有 `migrations/`）与 `api/<svc>/v1`（proto 契约与生成的 Go 代码同目录）。Kratos 把应用分成两类，目录也照此分层：`app/service/<svc>` 是领域服务（trade/catalog/fulfillment/member/platform），`app/interface/<svc>` 是 BFF/接入层（storefront/staff）。接入层的 `internal/server` 只放入站传输，出站的下游 client 归 `internal/data`（`server` 是入站、`client` 是出站，不混在一起）。C 端与后台前端放 `clients/{storefront,admin,rider,store}`，共享 TS 包放 `clients/packages/`（`types`/`api-client`/`capabilities`），机制库放 `pkg/`，生成器放 `tools/`，部署放 `deploy/`。
 
-**整个后端只有一个 `go.mod`。** 服务边界不靠 module，靠 `depguard` 三条规则焊死：① `app/<svc>/**` 不许 import 另一个 `app/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。
+**整个后端只有一个 `go.mod`。** 服务边界不靠 module，靠 `depguard` 三条规则焊死：① `app/<layer>/<svc>/**` 不许 import 另一个 `app/*/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。
 
 `internal` 保持 Kratos 三段：`service`（传输层，只做参数校验与协议转换）→ `biz`（用例与纯逻辑：状态机转移表、`Price`、规则裁决）→ `data`（pgx 仓储与 outbox 写入）。**不加 `domain` 或 `model` 层**：DB 行结构放 `data` 内部，领域逻辑本来就在 `biz` 里。
 
-构建入口：根 `Makefile` 是唯一入口，服务列表用 `ls -d app/*/` 自动发现；`makefile.svc` 提供共享目标，每个 `app/<svc>/Makefile` 只有两行 `APP_NAME := trade` + `include ../../makefile.svc`。迁移跟库走：`app/<svc>/migrations/*.sql`，`make migrate-<svc>`。`configs/config.yaml` 只放结构与不敏感默认值，DSN/支付密钥/MQ 口令一律走环境变量。
+构建入口：根 `Makefile` 是唯一入口，按主题拆在 `script/make-rules/*.mk`（`common/tools/golang/gen/docs/deploy/unit`），根只做一行转发与 `##` 帮助；单元列表用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；`script/make-rules/unit.mk` 提供每个单元能独立跑的 `build/test/fmt/vet/run/env/clean/migrate`（构建产物统一 `_output/bin`，迁移带 goose/DSN 守卫），每个 `app/<layer>/<svc>/Makefile` 只有一行 `include ../../../script/make-rules/unit.mk`；全量编排仍在根 `Makefile`。迁移跟库走：`app/service/<svc>/migrations/*.sql`（只有领域服务有迁移），`make migrate-<svc>`。`configs/config.yaml` 只放结构与不敏感默认值，DSN/支付密钥/MQ 口令一律走环境变量。
 
 ## Considered Options
 

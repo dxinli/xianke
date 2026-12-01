@@ -5,12 +5,12 @@
 ## 背景
 
 - 库布局已定：单 PG 集群，`trade`/`catalog`/`fulfillment`/`member`/`platform` 各一个 database，服务间无跨库外键，跨库读只能走接口。
-- 迁移在 `app/<svc>/migrations/*.sql`（goose），是 schema 的唯一事实源；sqlc 静态解析同一目录（见 ADR-0022）。
+- 迁移在 `app/service/<svc>/migrations/*.sql`（goose），是 schema 的唯一事实源；sqlc 静态解析同一目录（见 ADR-0022）。
 - 运行拓扑是 2 台云主机跑同一套 Compose（见 ADR-0004），两台都会接流量、都会重启，任何「应用启动时顺手迁移」的做法都会在双机上并发跑同一批 DDL。
 
 ## 决定
 
-1. **执行时机与执行者**：发布流水线中 `migrate` 是独立步骤，先跑完再滚动重启应用。每个服务一个迁移入口（`compose run --rm migrate-<svc>`），镜像内置 goose 与 `app/<svc>/migrations`；任一服务迁移失败即中止发布，不重启应用。应用启动**不做**自动迁移。
+1. **执行时机与执行者**：发布流水线中 `migrate` 是独立步骤，先跑完再滚动重启应用。每个服务一个迁移入口（`compose run --rm migrate-<svc>`），镜像内置 goose 与 `app/service/<svc>/migrations`；任一服务迁移失败即中止发布，不重启应用。应用启动**不做**自动迁移。
 2. **并发保护**：迁移只从固定的「迁移机」角色执行，发布脚本外层加 `flock`。不引入额外锁代码；不依赖迁移自身的 `IF NOT EXISTS` 幂等来对抗并发。
 3. **角色分离**：`<svc>_owner` 只用于迁移（可 DDL），`<svc>_app` 只给 DML 与序列权限、不能 `DROP`/`ALTER`。运行期漏写进代码的 DDL 会直接报错，而不是悄悄改掉生产 schema。
 4. **兼容窗口**：expand-contract——先加（新列/新表）→ 双写或先读旧 → 下一个发布再删。生产**禁止执行 down**，出错一律前滚修复；迁移必须能被上一个版本的代码使用（发布期间新旧实例并存）。

@@ -12,7 +12,7 @@
 
 | 端 | 用户 | 形态 | 关键约束 |
 | --- | --- | --- | --- |
-| 小程序（微信/支付宝） | C 端 | Taro 4 + TS，双编译 | 包体与首屏优先；能力差异走 `packages/capabilities` 适配层 |
+| 小程序（微信/支付宝） | C 端 | Taro 4 + TS，双编译 | 包体与首屏优先；能力差异走 `clients/packages/capabilities` 适配层 |
 | 门店 Android | 店员/店长 | 原生 Gradle | 内部通道分发，`min_version.store_app` 闸门；只连门店网络 |
 | 骑手 H5 | 骑手 | Web | 移动浏览器，弱网优先 |
 | 运营后台 | 运营/客服/财务/城市经理 | 桌面 Web | 只支持桌面；页面清单见 `docs/admin-pages.md` |

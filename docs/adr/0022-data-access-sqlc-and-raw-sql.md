@@ -1,6 +1,6 @@
 # 读与 CRUD 用 sqlc，写路径手写 pgx
 
-读查询与简单 CRUD 用 **sqlc** 生成（`schema` 直接吃 `app/<svc>/migrations`，静态解析、不连库），会资损的写路径坚持**手写 pgx SQL** 并检查受影响行数；不引 gorm / ent 这类运行期 ORM。理由是这套系统真正不能出错的语句只有十来条，必须保持 SQL 可见、可 diff 可评审；而其余大量列表/详情/后台 CRUD 用生成代码免掉 `Scan` 与参数绑定样板。
+读查询与简单 CRUD 用 **sqlc** 生成（`schema` 直接吃 `app/service/<svc>/migrations`，静态解析、不连库），会资损的写路径坚持**手写 pgx SQL** 并检查受影响行数；不引 gorm / ent 这类运行期 ORM。理由是这套系统真正不能出错的语句只有十来条，必须保持 SQL 可见、可 diff 可评审；而其余大量列表/详情/后台 CRUD 用生成代码免掉 `Scan` 与参数绑定样板。
 
 ## 六条写路径白名单（必须手写，禁止生成或 ORM）
 
@@ -15,7 +15,7 @@
 
 ## 形状
 
-- 查询写在 `app/<svc>/internal/data/queries/*.sql`，生成到 `app/<svc>/internal/data/sqlcgen/`，生成物入库。
+- 查询写在 `app/service/<svc>/internal/data/queries/*.sql`，生成到 `app/service/<svc>/internal/data/sqlcgen/`，生成物入库。
 - `biz` 定义 Repo 接口，`data` 用 `sqlcgen` 实现；`sqlcgen.Queries` 不出 `data` 包。
 - 事务唯一入口仍是 `data.Tx(ctx, fn)`；内部用 `sqlcgen.New(tx).WithTx(tx)` 绑定同一 `pgx.Tx`，手写 SQL 与生成查询在同一事务里混用是允许的。
 - 列表默认用 `sqlc.narg` + `WHERE (narg IS NULL OR col = narg)` 写固定查询（每列表 ≤4 个筛选）；导出与自由组合报表走 `pkg/querybuilder`——只接受列白名单 + 排序白名单 + 参数化值，禁止传入原始 SQL 片段。

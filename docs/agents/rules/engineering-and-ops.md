@@ -10,7 +10,7 @@
 - 前置条件全部满足才搬：终态 + 无在途退款 + 无未结冲红 + 无未结工单 + 距终态 ≥ `archive.min_age_days`（默认 90）；**归档后禁止状态迁移**，`Transition` 入口先查归档标记。
 - 搬迁用单事务分批 `INSERT ... SELECT` + `DELETE ... RETURNING`，计数不等即回滚；按 `id` 游标推进、幂等可重入。
 - 保留策略是代码内一张表（表/时间列/期限/动作 `archive|delete|anonymize`），由**一个**定时任务驱动；审计与影像 `delete`、注销 PII `anonymize`、评价 `archive`。
-- 归档库 schema 也走迁移：`app/<svc>/migrations/archive/` + `migrate-<svc>-archive`，同一迁移机同一 goose 版本。
+- 归档库 schema 也走迁移：`app/service/<svc>/migrations/archive/` + `migrate-<svc>-archive`，同一迁移机同一 goose 版本。
 
 ## 对账与日结
 
@@ -72,8 +72,8 @@
 - 三层测试：`biz` 纯单元（状态机全 `(from,to)`、`Price`、分摊、守卫，表驱动）；`data` 集成**连真 PG**（compose 起 `postgres:17`，`make test-it`，每包独立测试库、先跑 goose 迁移）；端到端只留 staging 冒烟（核心链路约 10 条），不进 PR 门禁。见 `docs/adr/0035-testing-and-ci-gates.md`。
 - 集成测试每用例在事务内执行并回滚；需要真并发时序的用例（超卖、状态竞争、券预占）单独起库串行跑，不靠事务隔离糊。
 - 性能门禁用 k6 打 staging 单机：试算 / 下单 / 支付回调三条链路，口径为「峰值 QPS ×1.2 下 P99 达标」（300ms / 500ms / 1s）；结果记入 `docs/runbook.md` OP-scale，作为单机扛峰值的证据。
-- **工具链版本唯一事实源**：Go 在 `go.mod` 的 `toolchain` 行，生成器与 golangci-lint 在 `tools/toolchain.env`；本地 `bash tools/install-tools.sh`（`--check` 只校验不安装）把它们装进 gitignored `.tools/`，CI 从同一份文件读版本，禁止在 YAML 或文档里另写版本号。
-- CI 八项门禁（按改动路径过滤）：`go build ./...` + `go vet`；`golangci-lint`；`go test ./... -race`；`make gen && git diff --exit-code`；`buf breaking --against '.git#branch=main'`；镜像构建 + `docker compose config`；前端 `typecheck` + `lint`；**`make docs-check`**（`bash tools/docs-check.sh`：ADR 编号/索引/引用/stub/退役术语，见 `docs/agents/domain.md`）。
+- **工具链版本唯一事实源**：Go 在 `go.mod` 的 `toolchain` 行，生成器与 golangci-lint 在 `mise.toml`。本地 `make setup` 装 mise 与全部工具（已装则跳过），`make toolchain` 只校验；Go 不由 mise 管理，`make setup` 会校验实际选中的 toolchain 与 go.mod 一致。CI 用 `jdx/mise-action` 读同一份 `mise.toml` 并缓存 mise 数据目录，禁止在 YAML 或文档里另写版本号。
+- CI 八项门禁（按改动路径过滤）：`go build ./...` + `go vet`；`golangci-lint`；`go test ./... -race`；`make gen && git diff --exit-code`；`buf breaking --against '.git#branch=main'`；镜像构建 + `docker compose config`；前端 `typecheck` + `lint`；**`make docs-check`**（`bash script/docs-check.sh`：ADR 编号/索引/引用/stub/退役术语，见 `docs/agents/domain.md`）。
 
 ## 观测栈
 

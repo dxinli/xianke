@@ -10,7 +10,7 @@ module github.com/dxinli/xianke
 
 go 1.26.0
 
-// 工具链版本唯一事实源之一：CI 用 go-version-file 读这一行，本地 .tools 也必须是这个版本。
+// 工具链版本唯一事实源：CI 用 go-version-file 读这一行，本地 make setup 校验实际选中的版本。
 toolchain go1.27.4
 
 require (

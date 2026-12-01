@@ -4,7 +4,7 @@
 
 - 编号四位零填充、连续；被整篇吸收的 ADR 缩成三行 stub，**编号保留**以维持引用稳定。
 - 新增 ADR 必须同时：补进下方索引、在 `docs/spec/` 对应章节落结论、必要时改 `docs/agents/rules/`。
-- `bash tools/docs-check.sh` 校验编号连续、索引齐全、引用可解析、stub 形态与退役术语。
+- `bash script/docs-check.sh` 校验编号连续、索引齐全、引用可解析、stub 形态与退役术语。
 
 # ADR 决策索引
 

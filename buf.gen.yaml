@@ -12,6 +12,6 @@ plugins:
     out: api
     opt: paths=source_relative
   - remote: buf.build/bufbuild/es:v2.9.0
-    out: packages/types/src/gen
+    out: clients/packages/types/src/gen
     opt:
       - target=ts

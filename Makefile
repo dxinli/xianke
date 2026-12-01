@@ -1,64 +1,145 @@
-# 构建入口：根 Makefile 负责全仓动作，makefile.svc 提供每服务目标。
-# 工具链在 .tools/（gitignored）：CI 与本地用同一套 pin 版本。
+# 全仓唯一构建入口：常用目标留在这里，分类实现放 script/make-rules/*.mk。
+# 工具链：mise.toml 固定生成器/linter 版本；Go 不在 mise 里，由 go.mod 的 toolchain 行决定。
 SHELL := /bin/bash
-TOOLS := $(CURDIR)/.tools
-export PATH := $(TOOLS)/bin:$(TOOLS)/go/bin:$(PATH)
-export GOPATH := $(TOOLS)/gopath
-export GOMODCACHE := $(TOOLS)/gomodcache
-export GOCACHE := $(TOOLS)/gocache
-export XDG_CACHE_HOME := $(TOOLS)/cache
-export BUF_CACHE_DIR := $(TOOLS)/cache/buf
-export GOPROXY ?= https://goproxy.cn,direct
 
-SERVICES := $(notdir $(wildcard app/*))
+# 默认动作先规划再执行：tidy → gen → format → lint → test → docs → build。
+.DEFAULT_GOAL := all
 
-.PHONY: help gen build test test-it lint docs-check migrate up down check
+include script/make-rules/common.mk
+include script/make-rules/tools.mk
+include script/make-rules/golang.mk
+include script/make-rules/gen.mk
+include script/make-rules/docs.mk
+include script/make-rules/deploy.mk
 
-help:
-	@echo "gen build test test-it lint docs-check migrate up down check"
+define USAGE_OPTIONS
 
-# 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002/ADR-0023）。
+Options:
+  V                Set to 1 to keep `make -C` directory chatter. Default is 0.
+  APPS             Apps to build. Default is all discovered under app/{service,interface}.
+                   Example: make build APPS="trade staff"
+  COMPOSE_FILE     Compose file used by up/down/test-it.
+                   Default is deploy/compose/docker-compose.dev.yml.
+endef
+export USAGE_OPTIONS
+
+## all: tidy + gen + format + lint + test + docs-check + build.
+.PHONY: all
+all: tidy gen format lint test docs-check build
+
+## setup: Install mise (if missing) and every tool pinned in mise.toml; Go must be on PATH.
+.PHONY: setup
+setup:
+	@$(MAKE) tools.install
+
+## setup-check: Verify Go and every mise tool without installing anything.
+.PHONY: setup-check
+setup-check:
+	@$(MAKE) tools.verify
+
+## toolchain: Alias of setup-check, used as a prerequisite by gen/lint/test-it/migrate.
+.PHONY: toolchain
+toolchain:
+	@$(MAKE) setup-check
+
+## tools: Install the toolchain (same as setup).
+.PHONY: tools
+tools:
+	@$(MAKE) tools.install
+
+## tidy: go mod tidy.
+.PHONY: tidy
+tidy:
+	@$(MAKE) go.tidy
+
+## format: gofmt -s -w over all Go files + go mod edit -fmt.
+.PHONY: format
+format:
+	@$(MAKE) go.fmt
+
+## gen: Generate everything (kratos skeleton check → proto → sqlc → wire).
+.PHONY: gen
 gen:
-	@set -e; go run ./tools/kratos-gen --check-all
-	buf generate
-	@set -e; for s in $(SERVICES); do \
-		if [ -f app/$$s/sqlc.yaml ]; then (cd app/$$s && sqlc generate); fi; \
-		if [ -f app/$$s/internal/wire/wire.go ]; then (cd app/$$s && wire ./internal/wire); fi; \
-	done
+	@$(MAKE) gen.run
 
+## build: Build every app into _output/bin (see APPS option).
+.PHONY: build
 build:
-	go build ./...
+	@$(MAKE) go.build
 
+## test: Unit tests with -race.
+.PHONY: test
 test:
-	go test ./... -race
+	@$(MAKE) go.test
 
-# 真 PG 集成测试：起 compose → 跑迁移 → 跑 -tags=integration。
+## cover: Unit tests with coverage in _output/coverage.out.
+.PHONY: cover
+cover:
+	@$(MAKE) go.test.cover
+
+## test-it: Integration tests against real PostgreSQL (compose + goose migrations).
+.PHONY: test-it
 test-it:
-	docker compose -f deploy/compose/docker-compose.dev.yml up -d --wait postgres
-	@set -e; for s in $(SERVICES); do \
-		if [ -d app/$$s/migrations ]; then \
-			(cd app/$$s && goose -dir migrations postgres "$$XIANKE_TEST_DATABASE_SOURCE" up); \
-		fi; \
-	done
-	go test -tags=integration ./app/... -count=1
+	@$(MAKE) deploy.test-it
 
+## lint: golangci-lint + cross-service boundary check.
+.PHONY: lint
 lint:
-	golangci-lint run ./...
-	bash tools/boundary-check.sh
+	@$(MAKE) go.lint
 
+## docs-check: ADR numbering/index/refs/stub/retired-term and spec authority checks.
+.PHONY: docs-check
 docs-check:
-	bash tools/docs-check.sh
+	@$(MAKE) docs.check
 
+## boundary-check: Reject imports of a sibling app's internal packages.
+.PHONY: boundary-check
+boundary-check:
+	@$(MAKE) boundary.check
+
+## buf-breaking: Contract breaking check against main.
+.PHONY: buf-breaking
+buf-breaking:
+	@$(MAKE) buf.breaking
+
+## migrate: Run goose migrations for every app that has migrations.
+.PHONY: migrate
 migrate:
-	@set -e; for s in $(SERVICES); do \
-		if [ -f app/$$s/Makefile ]; then $(MAKE) -C app/$$s migrate; fi; \
-	done
+	@$(MAKE) deploy.migrate
 
+## migrate-<svc>: Run migrations for one app, e.g. make migrate-trade.
+.PHONY: migrate-%
+migrate-%:
+	@$(MAKE) migrate.$*
+
+## up: Start local dependencies (postgres/redis).
+.PHONY: up
 up:
-	docker compose -f deploy/compose/docker-compose.dev.yml up -d
+	@$(MAKE) deploy.up
 
+## down: Stop local dependencies and drop their volumes.
+.PHONY: down
 down:
-	docker compose -f deploy/compose/docker-compose.dev.yml down -v
+	@$(MAKE) deploy.down
 
-check: gen docs-check lint test
-	git diff --exit-code
+## compose-config: Validate the dev compose file.
+.PHONY: compose-config
+compose-config:
+	@$(MAKE) deploy.compose-config
+
+## check: CI gate — tidy, gen, docs, lint, test, then assert no diff.
+.PHONY: check
+check: tidy gen docs-check lint test
+	@git diff --exit-code
+
+## clean: Remove _output.
+.PHONY: clean
+clean:
+	@$(MAKE) go.clean
+
+## help: Show this help.
+.PHONY: help
+help: Makefile
+	@printf "\nUsage: make <TARGETS> <OPTIONS> ...\n\nTargets:\n"
+	@sed -n 's/^##//p' $< | column -t -s ':' | sed -e 's/^/ /'
+	@echo "$$USAGE_OPTIONS"

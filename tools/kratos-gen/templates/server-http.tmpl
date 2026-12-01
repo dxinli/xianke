@@ -5,8 +5,8 @@ import (
 	nethttp "net/http"
 
 	v1 "{{.Module}}/api/{{.Name}}/v1"
-	"{{.Module}}/app/{{.Name}}/internal/conf"
-	"{{.Module}}/app/{{.Name}}/internal/service"
+	"{{.Module}}/app/{{.Layer}}/{{.Name}}/internal/conf"
+	"{{.Module}}/app/{{.Layer}}/{{.Name}}/internal/service"
 
 	"github.com/go-kratos/kratos/v3/transport/http"
 )

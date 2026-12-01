@@ -27,6 +27,7 @@ type params struct {
 	Name         string // 目录名与 proto 包名（小写）
 	Title        string // proto service 名（首字母大写）
 	Module       string
+	Layer        string // service | interface（app/ 下的第一层）
 	Type         string // service | storefront | staff
 	HTTPPort     string
 	GRPCPort     string
@@ -48,10 +49,18 @@ func accessType(name string) (string, bool) {
 	return "", false
 }
 
+// layerFor 把类型映射到 app/ 下的分类目录：领域服务在 service，BFF/接入层在 interface。
+func layerFor(typ string) string {
+	if _, isAccess := accessType(typ); isAccess {
+		return "interface"
+	}
+	return "service"
+}
+
 func paramsFor(name, typ, module, httpPort, grpcPort string) params {
 	title := strings.ToUpper(name[:1]) + name[1:]
 	_, isAccess := accessType(typ)
-	p := params{Name: name, Title: title, Module: module, Type: typ, HTTPPort: httpPort, GRPCPort: grpcPort, Access: isAccess}
+	p := params{Name: name, Title: title, Module: module, Layer: layerFor(typ), Type: typ, HTTPPort: httpPort, GRPCPort: grpcPort, Access: isAccess}
 	if isAccess {
 		p.MainComment = "// " + name + " 接入层入口（S0 骨架：可起可停 + /healthz，聚合逻辑尚未接入）。"
 	} else {
@@ -71,27 +80,27 @@ func paramsFor(name, typ, module, httpPort, grpcPort string) params {
 func filesFor(p params) []file {
 	files := []file{
 		{filepath.Join("api", p.Name, "v1", p.Name+".proto"), "templates/proto.tmpl"},
-		{filepath.Join("app", p.Name, "Makefile"), "templates/makefile.tmpl"},
-		{filepath.Join("app", p.Name, "cmd", p.Name, "main.go"), "templates/main.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "conf", "conf.go"), "templates/conf.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "biz", p.Name+".go"), "templates/biz.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "service", p.Name+".go"), "templates/service.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "server", "http.go"), "templates/server-http.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "wire", "app.go"), "templates/wire-app.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "wire", "providers.go"), "templates/wire-providers.tmpl"},
-		{filepath.Join("app", p.Name, "internal", "wire", "wire.go"), "templates/wire-inject.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "Makefile"), "templates/makefile.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "cmd", "main.go"), "templates/main.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "conf", "conf.go"), "templates/conf.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "biz", p.Name+".go"), "templates/biz.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "service", p.Name+".go"), "templates/service.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "server", "http.go"), "templates/server-http.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "wire", "app.go"), "templates/wire-app.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "wire", "providers.go"), "templates/wire-providers.tmpl"},
+		{filepath.Join("app", p.Layer, p.Name, "internal", "wire", "wire.go"), "templates/wire-inject.tmpl"},
 		{filepath.Join("deploy", "compose", "services", p.Name+".yml"), "templates/compose.tmpl"},
 	}
 	if p.Access {
 		return append(files,
-			file{filepath.Join("app", p.Name, "configs", "config.yaml"), "templates/config-access.tmpl"},
-			file{filepath.Join("app", p.Name, "internal", "server", "client.go"), "templates/client.tmpl"},
+			file{filepath.Join("app", p.Layer, p.Name, "configs", "config.yaml"), "templates/config-access.tmpl"},
+			file{filepath.Join("app", p.Layer, p.Name, "internal", "data", "client.go"), "templates/client.tmpl"},
 		)
 	}
 	return append(files,
-		file{filepath.Join("app", p.Name, "configs", "config.yaml"), "templates/config-service.tmpl"},
-		file{filepath.Join("app", p.Name, "internal", "server", "grpc.go"), "templates/server-grpc.tmpl"},
-		file{filepath.Join("app", p.Name, "internal", "data", "data.go"), "templates/data.tmpl"},
+		file{filepath.Join("app", p.Layer, p.Name, "configs", "config.yaml"), "templates/config-service.tmpl"},
+		file{filepath.Join("app", p.Layer, p.Name, "internal", "server", "grpc.go"), "templates/server-grpc.tmpl"},
+		file{filepath.Join("app", p.Layer, p.Name, "internal", "data", "data.go"), "templates/data.tmpl"},
 	)
 }
 
@@ -140,8 +149,8 @@ func validateName(name string) error {
 	return nil
 }
 
-func portsFromConfig(root, name string) (string, string, bool) {
-	b, err := os.ReadFile(filepath.Join(root, "app", name, "configs", "config.yaml")) //nolint:gosec // name 经 validateName
+func portsFromConfig(root, layer, name string) (string, string, bool) {
+	b, err := os.ReadFile(filepath.Join(root, "app", layer, name, "configs", "config.yaml")) //nolint:gosec // name 经 validateName
 	if err != nil {
 		return "", "", false
 	}
@@ -190,11 +199,11 @@ func generate(root, name, typ, module, httpPort, grpcPort string) error {
 }
 
 func check(root, name, typ, module, httpPort, grpcPort string, isGrown bool) int {
+	p := paramsFor(name, typ, module, httpPort, grpcPort)
 	if isGrown {
-		fmt.Printf("grown   app/%s（已生长，跳过模板校验）\n", name)
+		fmt.Printf("grown   app/%s/%s（已生长，跳过模板校验）\n", p.Layer, name)
 		return 0
 	}
-	p := paramsFor(name, typ, module, httpPort, grpcPort)
 	bad := 0
 	for _, f := range filesFor(p) {
 		abs := filepath.Join(root, f.Path)
@@ -232,35 +241,42 @@ func main() {
 	flag.Parse()
 
 	if *checkAll {
-		entries, err := os.ReadDir(filepath.Join(*root, "app"))
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "读取 app/ 失败:", err)
-			os.Exit(1)
-		}
 		grownSet := grown(*root)
 		bad := 0
-		for _, e := range entries {
-			if !e.IsDir() {
-				continue
+		for _, layer := range []string{"service", "interface"} {
+			entries, err := os.ReadDir(filepath.Join(*root, "app", layer))
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "读取 app/%s/ 失败: %v\n", layer, err)
+				os.Exit(1)
 			}
-			n := e.Name()
-			t, isAccess := accessType(n)
-			if !isAccess {
-				t = "service"
+			for _, e := range entries {
+				if !e.IsDir() {
+					continue
+				}
+				n := e.Name()
+				t, isAccess := accessType(n)
+				if !isAccess {
+					if layer == "interface" {
+						fmt.Printf("UNKNOWN app/%s/%s（interface 层类型未注册）\n", layer, n)
+						bad++
+						continue
+					}
+					t = "service"
+				}
+				httpPort, grpcPort, ok := portsFromConfig(*root, layer, n)
+				if !ok {
+					fmt.Printf("MISSING app/%s/%s/configs/config.yaml\n", layer, n)
+					bad++
+					continue
+				}
+				bad += check(*root, n, t, *module, httpPort, grpcPort, grownSet[n])
 			}
-			httpPort, grpcPort, ok := portsFromConfig(*root, n)
-			if !ok {
-				fmt.Printf("MISSING app/%s/configs/config.yaml\n", n)
-				bad++
-				continue
-			}
-			bad += check(*root, n, t, *module, httpPort, grpcPort, grownSet[n])
 		}
 		if bad > 0 {
 			fmt.Fprintf(os.Stderr, "kratos-gen: %d 处不一致\n", bad)
 			os.Exit(1)
 		}
-		fmt.Println("kratos-gen: OK（app/* 骨架与模板一致）")
+		fmt.Println("kratos-gen: OK（app/{service,interface} 骨架与模板一致）")
 		return
 	}
 
@@ -273,12 +289,16 @@ func main() {
 		os.Exit(1)
 	}
 	t := *typ
+	// 只给 --name 不给 --type 时按名字推断接入层类型，避免 storefront 被当成 service 去找路径。
+	if at, isAccess := accessType(*name); isAccess && t == "service" {
+		t = at
+	}
 	if _, isAccess := accessType(t); !isAccess && t != "service" {
 		fmt.Fprintf(os.Stderr, "--type 只能是 service|storefront|staff，收到 %q\n", t)
 		os.Exit(1)
 	}
 	if *doCheck {
-		http, grpc, ok := portsFromConfig(*root, *name)
+		http, grpc, ok := portsFromConfig(*root, layerFor(t), *name)
 		if !ok {
 			http, grpc = *httpPort, *grpcPort
 		}

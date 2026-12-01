@@ -16,7 +16,7 @@
 下列命令中 `gen`/`build`/`test`/`lint`/`docs-check` 已可用；七类生成物与其余目标随 S1 补齐：
 
 ```bash
-bash tools/install-tools.sh         # 装/校验工具链（版本见 go.mod toolchain + tools/toolchain.env）
+make setup                         # 装 mise + 全部生成器/linter（版本见 mise.toml；Go 见 go.mod toolchain；校验用 make toolchain）
 make gen                           # 七类生成物：proto / wire / 错误码 / 配置 schema / 状态机测试骨架 / sqlc / 服务脚手架
 make gen && git diff --exit-code   # 生成物漂移检测（CI 硬门禁）
 make test                          # 单元测试（biz 纯逻辑）
@@ -24,10 +24,10 @@ make test-it                       # 连真 PG 的集成测试（compose 起 pos
 make migrate-<svc>                 # 单服务迁移（发布流水线的独立步骤，不在应用启动里跑）
 make lint                          # golangci-lint + 前端 lint/typecheck
 make buf-breaking                  # 契约破坏检测（buf breaking against main）
-make docs-check                    # 文档一致性：ADR 编号/索引/引用/stub/退役术语（脚本已存在：tools/docs-check.sh）
+make docs-check                    # 文档一致性：ADR 编号/索引/引用/stub/退役术语（脚本已存在：script/docs-check.sh）
 ```
 
-根 `Makefile` 用 `ls -d app/*/` 自动发现服务；共享目标在 `makefile.svc`，每个 `app/<svc>/Makefile` 只有 `APP_NAME := x` + `include ../../makefile.svc` 两行。门禁细节见 @docs/agents/rules/delivery-and-repo.md 与 @docs/agents/rules/engineering-and-ops.md。
+根 `Makefile` 只做入口与转发，实现按主题在 `script/make-rules/*.mk`；单元列表用 `app/service/*/` 与 `app/interface/*/` 两层的通配自动发现；单单元目标在 `script/make-rules/unit.mk`，每个 `app/<layer>/<svc>/Makefile` 只有 `include ../../../script/make-rules/unit.mk` 一行。门禁细节见 @docs/agents/rules/delivery-and-repo.md 与 @docs/agents/rules/engineering-and-ops.md。
 
 ## Rules
 
@@ -66,7 +66,7 @@ make docs-check                    # 文档一致性：ADR 编号/索引/引用/
 - **领域文档**：单上下文——`GLOSSARY.md` + `docs/adr/`，见 @docs/agents/domain.md。
 - **架构拷问流程**：用 `/grill-with-docs` 按 `docs/需求文档.md` 分轮提问，每轮问完「前沿」并给推荐答案；一轮结论固定落四处：`docs/adr/NNNN-slug.md` + `docs/agents/rules/*.md` 的一节 + `docs/spec/01-architecture.md`（`ARCH-auth-02` 权威表 / `ARCH-flow-01` 流程）+ `GLOSSARY.md` 新术语，并把编号补进 `docs/adr/README.md` 的索引。前沿清空后才开始实现。
 - **约束变更**：先改 ADR（或新开 ADR），再改 `docs/agents/rules/` 对应条目，最后动代码；只改代码不改文档的 PR 视为不完整。
-- **命名**：ADR 四位零填充、slug 连字符；迁移文件名零填充；服务目录 `app/<svc>`。
+- **命名**：ADR 四位零填充、slug 连字符；迁移文件名零填充；服务目录 `app/service/<svc>`（领域服务）或 `app/interface/<svc>`（BFF/接入层）。
 
 ## 本文件的维护
 

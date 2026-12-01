@@ -65,16 +65,16 @@
 
 ## 3. 仓库结构与服务职责
 
-目录形态（`app/`、`api/`、`clients/`、`packages/`、`pkg/`、`tools/`、`deploy/` 各自放什么）以 `docs/agents/rules/delivery-and-repo.md`「仓库」为准，本文只定职责与依赖方向。
+目录形态（`app/`、`api/`、`clients/`（含 `clients/packages/`）、`pkg/`、`tools/`、`deploy/` 各自放什么）以 `docs/agents/rules/delivery-and-repo.md`「仓库」为准，本文只定职责与依赖方向。
 
 
-**ARCH-repo-02** `MUST`：后端只有一个 `go.mod`；`depguard` 三条规则焊死服务边界（ADR-0021）。**ARCH-repo-03** `MUST`：构建入口是根 `Makefile` + `makefile.svc`，`internal` 保持 `service → biz → data` 三段，不新增 `domain`/`model`（ADR-0021/0023）。
+**ARCH-repo-02** `MUST`：后端只有一个 `go.mod`；`depguard` 三条规则焊死服务边界（ADR-0021）。**ARCH-repo-03** `MUST`：构建入口是根 `Makefile` + `script/make-rules/*.mk`（含单单元的 `unit.mk`），`internal` 保持 `service → biz → data` 三段，不新增 `domain`/`model`（ADR-0021/0023）。
 
 两套构建：TS 侧 pnpm workspace，Android 侧 Gradle；CI 按改动路径过滤。
 
 ## 4. 数据权威与边界
 
-**ARCH-auth-02** `MUST`：本表是**唯一**的归属清单，写任何数据前先在此确认「谁有权写」；表里没有的数据不得新增写入方。字段级定义在迁移里（权威在 `app/<svc>/migrations/`，约定见 [`03-data.md`](./03-data.md)）。
+**ARCH-auth-02** `MUST`：本表是**唯一**的归属清单，写任何数据前先在此确认「谁有权写」；表里没有的数据不得新增写入方。字段级定义在迁移里（权威在 `app/service/<svc>/migrations/`，约定见 [`03-data.md`](./03-data.md)）。
 
 | 数据 | 权威方 | 写入方 | 手段 |
 | --- | --- | --- | --- |
