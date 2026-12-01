@@ -2,6 +2,8 @@
 package server
 
 import (
+	nethttp "net/http"
+
 	v1 "github.com/dxinli/xianke/api/trade/v1"
 	"github.com/dxinli/xianke/app/trade/internal/conf"
 	"github.com/dxinli/xianke/app/trade/internal/service"
@@ -21,5 +23,11 @@ func NewHTTPServer(c *conf.ServerHTTP, svc *service.TradeService) *http.Server {
 		http.Timeout(timeout),
 	)
 	v1.RegisterTradeHTTPServer(srv, svc)
+	// /healthz 只回答「进程活着」，不查依赖：依赖不可用时的行为由降级矩阵决定
+	// （docs/runbook.md OP-deg），把 DB/Redis 探测塞进 liveness 会让一次抖动引发重启风暴。
+	srv.HandleFunc("/healthz", func(w nethttp.ResponseWriter, _ *nethttp.Request) {
+		w.WriteHeader(nethttp.StatusOK)
+		_, _ = w.Write([]byte("trade ok"))
+	})
 	return srv
 }
