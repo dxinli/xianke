@@ -12,14 +12,15 @@ import (
 )
 
 // NewHTTPServer 注册生成的 HTTP handler。
-func NewHTTPServer(c *conf.ServerHTTP, svc *service.FulfillmentService) *http.Server {
-	timeout, err := c.HTTPTimeout()
+func NewHTTPServer(c *conf.Server, svc *service.FulfillmentService) *http.Server {
+	hc := c.GetHttp()
+	timeout, err := hc.HTTPTimeout()
 	if err != nil {
 		panic(err) // 配置错误在 main 的 Validate 阶段已暴露；这里只是兜底。
 	}
 	srv := http.NewServer(
-		http.Address(c.Address),
-		http.Network(c.Network),
+		http.Address(hc.Address),
+		http.Network(hc.Network),
 		http.Timeout(timeout),
 	)
 	v1.RegisterFulfillmentHTTPServer(srv, svc)

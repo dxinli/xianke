@@ -4,7 +4,7 @@
 //go:build !wireinject
 // +build !wireinject
 
-package wire
+package main
 
 import (
 	"github.com/dxinli/xianke/app/interface/staff/internal/biz"
@@ -18,18 +18,17 @@ import (
 
 // Injectors from wire.go:
 
-// InitializeApp 是组合根：只聚合各层 ProviderSet，新增构造器不用改这里。
-// 配置由 main 按窄结构传入，避免把整棵 Bootstrap 传进各层。
-func InitializeApp(httpCfg *conf.ServerHTTP, clientsCfg *conf.Clients, logger *slog.Logger) (*kratos.App, func(), error) {
+// wireApp init kratos application.
+func wireApp(confServer *conf.Server, clients *conf.Clients, logger *slog.Logger) (*kratos.App, func(), error) {
 	staffUsecase := biz.NewStaffUsecase()
 	staffService := service.NewStaffService(staffUsecase)
-	clients, cleanup, err := data.NewClients(clientsCfg)
+	dataClients, cleanup, err := data.NewClients(clients)
 	if err != nil {
 		return nil, nil, err
 	}
-	storeUsecase := biz.NewStoreUsecase(clients)
+	storeUsecase := biz.NewStoreUsecase(dataClients)
 	storeService := service.NewStoreService(storeUsecase)
-	httpServer := server.NewHTTPServer(httpCfg, staffService, storeService)
+	httpServer := server.NewHTTPServer(confServer, staffService, storeService)
 	app := newApp(logger, httpServer)
 	return app, func() {
 		cleanup()

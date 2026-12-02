@@ -3,16 +3,34 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"log/slog"
 	"os"
 
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
-	"github.com/dxinli/xianke/app/service/fulfillment/internal/wire"
 
+	"github.com/go-kratos/kratos/v3"
 	"github.com/go-kratos/kratos/v3/config"
 	"github.com/go-kratos/kratos/v3/config/env"
 	"github.com/go-kratos/kratos/v3/config/file"
+	kgrpc "github.com/go-kratos/kratos/v3/transport/grpc"
+	khttp "github.com/go-kratos/kratos/v3/transport/http"
 )
+
+// Version 由构建时注入（-ldflags），本地默认 dev。
+var Version = "dev"
+
+// newApp 组装进程：传输层 server 同生共死。
+func newApp(logger *slog.Logger, hs *khttp.Server, gs *kgrpc.Server) *kratos.App {
+	host, _ := os.Hostname()
+	return kratos.New(
+		kratos.ID(fmt.Sprintf("%s-%d", host, os.Getpid())),
+		kratos.Name("fulfillment"),
+		kratos.Version(Version),
+		kratos.Logger(logger),
+		kratos.Server(hs, gs),
+	)
+}
 
 func main() {
 	var confPath string
@@ -45,8 +63,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	// 组合根只接收各层要的窄配置结构，配置树不进业务层。
-	app, cleanup, err := wire.InitializeApp(bc.Server.GetHttp(), bc.Server.GetGrpc(), bc.GetData(), logger)
+	app, cleanup, err := wireApp(bc.Server, bc.Data, logger)
 	if err != nil {
 		logger.Error("装配失败", "err", err)
 		os.Exit(1)
