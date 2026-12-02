@@ -1,5 +1,5 @@
-# 只放结构与不敏感默认值。令牌/密钥由环境变量与配置中心提供；
-# 下游地址可以由环境变量覆盖（见 cmd/main.go 的 applyEnv）。
+# 只放结构与不敏感默认值。令牌/密钥由部署环境提供；
+# 下游地址用 ${KEY:default} 占位符由环境变量覆盖（见 cmd/main.go 的 env source）。
 server:
   http:
     network: tcp
@@ -7,4 +7,5 @@ server:
     timeout: 1s
 clients:
   fulfillment:
-    endpoint: 127.0.0.1:9004
+    # XIANKE_CLIENTS_FULFILLMENT_ENDPOINT -> 根 key CLIENTS_FULFILLMENT_ENDPOINT
+    endpoint: "${CLIENTS_FULFILLMENT_ENDPOINT:127.0.0.1:9004}"
