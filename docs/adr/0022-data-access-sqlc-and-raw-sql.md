@@ -33,6 +33,6 @@
 - 新增列要同时改查询 SQL、扫描结构、生成物；CI 的 `make gen && git diff --exit-code` 负责抓漏改。
 - sqlc 对多条件动态筛选表达差，`pkg/querybuilder` 是有意保留的第二条缝，只能出现在导出/报表用例里。
 - 每条表仍须显式列清单，禁止 `SELECT *`。
-- `schema` 直接指 goose 迁移已由 spike **验证通过**（sqlc v1.31.1，2026-11-29）：ENUM、`public.` 限定名 + `IF NOT EXISTS`、`DO $$` 块、分区表、生成列、`IDENTITY`、跨迁移 `ALTER ... RENAME`、部分唯一索引、`:execrows`、`sqlc.narg` 全部正常，不需要 `schema-dump` 退路。原型留在一次性分支 `spike/sqlc-goose-ddl`，`spike/sqlc-goose-ddl/README.md` 里有逐项结果表。
-- 由此固化两条约定：迁移文件名**零填充** `00001_xxx.sql`（sqlc 按字典序解析、goose 按数字解析，两者必须一致）；新增复杂 DDL（`CREATE FUNCTION`、`DO $$` 里建表、分区策略变更）时先在同一个 spike 里补用例，再进迁移。
+- `schema` 直接指 goose 迁移已由 spike **验证通过**（sqlc v1.31.1，2026-11-29）：ENUM、`public.` 限定名 + `IF NOT EXISTS`、`DO $$` 块、分区表、生成列、`IDENTITY`、跨迁移 `ALTER ... RENAME`、部分唯一索引、`:execrows`、`sqlc.narg` 全部正常，不需要 `schema-dump` 退路。该验证是一次性 spike，结论以本节为准，原型代码不保留。
+- 由此固化两条约定：迁移文件名**零填充** `00001_xxx.sql`（sqlc 按字典序解析、goose 按数字解析，两者必须一致）；新增复杂 DDL（`CREATE FUNCTION`、`DO $$` 里建表、分区策略变更）时先做一次性 spike 验证、把结论回写本 ADR，再进迁移。
 - 生成物瑕疵用配置校正而不是改 SQL：`jsonb` 覆盖为 `json.RawMessage`、参数名用 `rename` 固定，避免生成签名难看。

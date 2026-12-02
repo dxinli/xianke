@@ -58,7 +58,7 @@
 - 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
 - 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
 - `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。
-- goose 是唯一 schema 源，生成物入库、CI `make gen && git diff --exit-code`；迁移文件名零填充；sqlc 吃 goose 已 spike（v1.31.1）：ENUM、限定名 + `IF NOT EXISTS`、`DO $$`、分区、生成列、`RENAME` 可用，复杂 DDL 先补 spike 用例。
+- goose 是唯一 schema 源，生成物入库、CI `make gen && git diff --exit-code`；迁移文件名零填充；sqlc 吃 goose 已 spike（v1.31.1）：ENUM、限定名 + `IF NOT EXISTS`、`DO $$`、分区、生成列、`RENAME` 可用，复杂 DDL 先做一次性 spike 验证并把结论回写 ADR-0022。
 
 ## 代码生成
 
