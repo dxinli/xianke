@@ -1,5 +1,7 @@
-# 只放结构与不敏感默认值。DSN、密钥一律由环境变量覆盖（前缀 XIANKE_）：
+# 只放结构与不敏感默认值。DSN、密钥一律由环境变量覆盖（Kratos env source，前缀 XIANKE_）：
 #   XIANKE_DATA_DATABASE_SOURCE=postgres://app@postgres:5432/fulfillment?sslmode=disable
+# env source 去掉前缀与可选下划线后得到根 key DATA_DATABASE_SOURCE（下划线不转点），
+# 再由下面的 ${DATA_DATABASE_SOURCE:} 占位符填入嵌套字段。
 server:
   http:
     network: tcp
@@ -12,7 +14,7 @@ server:
 data:
   database:
     driver: pgx
-    source: ""            # 首个业务切片接库时由环境变量覆盖
+    source: "${DATA_DATABASE_SOURCE:}"  # 首个业务切片接库时由环境变量覆盖
     max_open_conns: 20
     max_idle_conns: 10
     conn_max_lifetime: 30m

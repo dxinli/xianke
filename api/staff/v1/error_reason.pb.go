@@ -35,6 +35,8 @@ const (
 	// 门店不存在，或不在当前登录账号的数据范围（scope）内。
 	// 与 fulfillment 的 STORE_NOT_FOUND 保持同一 reason 字符串，客户端只按字符串分支。
 	ErrorReason_STORE_NOT_FOUND ErrorReason = 1
+	// 当前账号缺少该接口要求的权限点（BFF 自己拒绝，不下发下游）。
+	ErrorReason_PERMISSION_DENIED ErrorReason = 2
 )
 
 // Enum value maps for ErrorReason.
@@ -42,10 +44,12 @@ var (
 	ErrorReason_name = map[int32]string{
 		0: "STAFF_UNSPECIFIED",
 		1: "STORE_NOT_FOUND",
+		2: "PERMISSION_DENIED",
 	}
 	ErrorReason_value = map[string]int32{
 		"STAFF_UNSPECIFIED": 0,
 		"STORE_NOT_FOUND":   1,
+		"PERMISSION_DENIED": 2,
 	}
 )
 
@@ -80,10 +84,11 @@ var File_staff_v1_error_reason_proto protoreflect.FileDescriptor
 
 const file_staff_v1_error_reason_proto_rawDesc = "" +
 	"\n" +
-	"\x1bstaff/v1/error_reason.proto\x12\bstaff.v1*9\n" +
+	"\x1bstaff/v1/error_reason.proto\x12\bstaff.v1*P\n" +
 	"\vErrorReason\x12\x15\n" +
 	"\x11STAFF_UNSPECIFIED\x10\x00\x12\x13\n" +
-	"\x0fSTORE_NOT_FOUND\x10\x01B*Z(github.com/dxinli/xianke/api/staff/v1;v1b\x06proto3"
+	"\x0fSTORE_NOT_FOUND\x10\x01\x12\x15\n" +
+	"\x11PERMISSION_DENIED\x10\x02B*Z(github.com/dxinli/xianke/api/staff/v1;v1b\x06proto3"
 
 var (
 	file_staff_v1_error_reason_proto_rawDescOnce sync.Once

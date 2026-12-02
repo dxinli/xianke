@@ -11,6 +11,7 @@ import (
 
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/biz"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
+	"github.com/dxinli/xianke/app/service/fulfillment/internal/data"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/server"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/service"
 
@@ -18,13 +19,17 @@ import (
 )
 
 func InitializeApp(c *conf.Bootstrap, logger *slog.Logger) (*kratos.App, func(), error) {
-	// data.NewData 不在图里：骨架期 biz 还没有仓储端口，wire 会因「未使用 provider」失败。
-	// 首个业务切片接入仓储时，在这里加 data.NewData 与 biz 的端口绑定。
 	panic(wire.Build(
 		provideServerHTTP,
 		provideServerGRPC,
+		provideData,
+		data.NewData,
+		data.NewStoreRepo,
+		wire.Bind(new(biz.StoreRepo), new(*data.StoreRepo)),
 		biz.NewFulfillmentUsecase,
+		biz.NewStoreUsecase,
 		service.NewFulfillmentService,
+		service.NewStoreService,
 		server.NewHTTPServer,
 		server.NewGRPCServer,
 		newApp,

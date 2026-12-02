@@ -13,6 +13,7 @@ go 1.26.0
 toolchain go1.27.4
 
 require (
+	github.com/envoyproxy/protoc-gen-validate v1.3.3
 	github.com/go-kratos/kratos/v3 v3.0.0
 	github.com/google/wire v0.7.0
 	github.com/jackc/pgx/v5 v5.13.0

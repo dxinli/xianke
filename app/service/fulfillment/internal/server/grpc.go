@@ -10,7 +10,7 @@ import (
 )
 
 // NewGRPCServer 注册生成的 gRPC 实现。
-func NewGRPCServer(c *conf.ServerGRPC, svc *service.FulfillmentService) *grpc.Server {
+func NewGRPCServer(c *conf.ServerGRPC, svc *service.FulfillmentService, storeSvc *service.StoreService) *grpc.Server {
 	timeout, err := c.GRPCTimeout()
 	if err != nil {
 		panic(err)
@@ -19,7 +19,10 @@ func NewGRPCServer(c *conf.ServerGRPC, svc *service.FulfillmentService) *grpc.Se
 		grpc.Address(c.Address),
 		grpc.Network(c.Network),
 		grpc.Timeout(timeout),
+		// scope 从 metadata 解进 ctx，仓储据此过滤数据（ADR-0027）。
+		grpc.Middleware(scopeMiddleware()),
 	)
 	v1.RegisterFulfillmentServer(srv, svc)
+	v1.RegisterStoreServiceServer(srv, storeSvc)
 	return srv
 }

@@ -9,7 +9,7 @@ import { enumDesc, fileDesc } from "@bufbuild/protobuf/codegenv2";
  * Describes the file staff/v1/error_reason.proto.
  */
 export const file_staff_v1_error_reason: GenFile = /*@__PURE__*/
-  fileDesc("ChtzdGFmZi92MS9lcnJvcl9yZWFzb24ucHJvdG8SCHN0YWZmLnYxKjkKC0Vycm9yUmVhc29uEhUKEVNUQUZGX1VOU1BFQ0lGSUVEEAASEwoPU1RPUkVfTk9UX0ZPVU5EEAFCKlooZ2l0aHViLmNvbS9keGlubGkveGlhbmtlL2FwaS9zdGFmZi92MTt2MWIGcHJvdG8z");
+  fileDesc("ChtzdGFmZi92MS9lcnJvcl9yZWFzb24ucHJvdG8SCHN0YWZmLnYxKlAKC0Vycm9yUmVhc29uEhUKEVNUQUZGX1VOU1BFQ0lGSUVEEAASEwoPU1RPUkVfTk9UX0ZPVU5EEAESFQoRUEVSTUlTU0lPTl9ERU5JRUQQAkIqWihnaXRodWIuY29tL2R4aW5saS94aWFua2UvYXBpL3N0YWZmL3YxO3YxYgZwcm90bzM");
 
 /**
  * ErrorReason 是 staff（BFF）**自己做出**的业务拒绝原因。
@@ -36,6 +36,13 @@ export enum ErrorReason {
    * @generated from enum value: STORE_NOT_FOUND = 1;
    */
   STORE_NOT_FOUND = 1,
+
+  /**
+   * 当前账号缺少该接口要求的权限点（BFF 自己拒绝，不下发下游）。
+   *
+   * @generated from enum value: PERMISSION_DENIED = 2;
+   */
+  PERMISSION_DENIED = 2,
 }
 
 /**

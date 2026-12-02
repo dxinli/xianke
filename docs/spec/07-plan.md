@@ -96,5 +96,5 @@ S0 落地与偏差（不回改历史切片，只记事实）：
 - **配置生成未落地**：`internal/conf/conf.proto`、`buf.gen.config.yaml`、`tools/configgen` 与各服务 `configs/schema.yaml` 均未实现；当前每个单元是手写 `internal/conf/conf.go` + `configs/config.yaml`。按 ADR-0023 列为 S1 目标，与 `10-config.md` 状态行一致。
 - `depguard` 三条的落法：两条（`pkg/**` 不 import `app/**`；`app/**` 不 import `tools/**`）在 `.golangci.yml`；跨服务一条（`app/<layer>/<svc>/**` 不 import 兄弟 `app/*/*/internal/**`）由 `script/boundary-check.sh` 执行——depguard 无法在规则里区分「自身服务」与「兄弟服务」。`make lint` 同时跑二者。
 - 时长配置用字符串（`"1s"`/`"30m"`）承载并在 `conf` 里解析：Kratos 默认解码器不认 `durationpb` 的字符串形式。
-- 环境变量只注入秘密项（当前仅 `XIANKE_DATA_DATABASE_SOURCE`）：Kratos 的 `env` source 把变量名当扁平 key（按 `.` 切分），映射不到嵌套配置，故在 `cmd/main.go` 显式覆盖。
+- 环境变量注入不再手写 `applyEnv`（试点 `staff` / `fulfillment`）：Kratos `env.NewSource("XIANKE_")` 把 `XIANKE_DATA_DATABASE_SOURCE` / `XIANKE_CLIENTS_FULFILLMENT_ENDPOINT` 变成扁平根 key（下划线不转点），再由 `configs/config.yaml` 的 `${DATA_DATABASE_SOURCE:}` / `${CLIENTS_FULFILLMENT_ENDPOINT:...}` 占位符填入嵌套字段；其余五个单元仍手写 `applyEnv`，待脚手架统一后迁移。
 - 三绿现状：`make gen` 二次执行哈希一致（生成物幂等）；`make test-it` 真 PG 集成通过；`make docs-check` 与 `make lint` 通过。

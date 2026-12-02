@@ -10,6 +10,7 @@ import (
 	"github.com/dxinli/xianke/app/interface/staff/internal/wire"
 
 	"github.com/go-kratos/kratos/v3/config"
+	"github.com/go-kratos/kratos/v3/config/env"
 	"github.com/go-kratos/kratos/v3/config/file"
 )
 
@@ -22,8 +23,12 @@ func main() {
 	logger = logger.With("service", "staff")
 	slog.SetDefault(logger)
 
-	// 只从文件读结构；密钥类值必须由环境变量注入（见 applyEnv）。
-	c := config.New(config.WithSource(file.NewSource(confPath)))
+	// 启动配置一次读完：文件提供结构与不敏感默认值，环境变量经 env source
+	// 进入合并树，再由 config.yaml 的 ${KEY:default} 占位符落进嵌套字段。
+	c := config.New(config.WithSource(
+		file.NewSource(confPath),
+		env.NewSource("XIANKE_"),
+	))
 	defer func() { _ = c.Close() }()
 
 	if err := c.Load(); err != nil {
@@ -35,7 +40,6 @@ func main() {
 		logger.Error("解析配置失败", "err", err)
 		os.Exit(1)
 	}
-	applyEnv(&bc)
 	if err := bc.Validate(); err != nil {
 		logger.Error("配置校验失败", "err", err)
 		os.Exit(1)
@@ -52,11 +56,4 @@ func main() {
 		logger.Error("运行退出", "err", err)
 		os.Exit(1)
 	}
-}
-
-// applyEnv 注入只能来自环境的启动配置。
-// 为什么不用 kratos 的 env source：它把环境变量名当作扁平 key（按 "." 切分），
-// 无法映射到嵌套配置；所以秘密项在这里显式覆盖，其余仍由文件决定。
-func applyEnv(bc *conf.Bootstrap) {
-	_ = bc
 }

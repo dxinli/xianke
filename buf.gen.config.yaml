@@ -1,0 +1,13 @@
+version: v2
+# 启动配置结构由 internal/conf/conf.proto 生成（CFG-split-01）。
+# 只生成 Go 结构与 validate（缺项启动失败），不生成 HTTP/gRPC/TS/openapi。
+# `out: app` + `paths=source_relative` 让产物落回 proto 旁边的 internal/conf/conf.pb.go。
+plugins:
+  - local: protoc-gen-go
+    out: app
+    opt: paths=source_relative
+  - local: protoc-gen-validate
+    out: app
+    opt:
+      - paths=source_relative
+      - lang=go

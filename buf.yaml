@@ -1,8 +1,13 @@
 version: v2
 modules:
   - path: api
+  - path: app
+    lint:
+      except:
+        - PACKAGE_DIRECTORY_MATCH
 deps:
   - buf.build/googleapis/googleapis
+  - buf.build/envoyproxy/protoc-gen-validate
 lint:
   use:
     - STANDARD
