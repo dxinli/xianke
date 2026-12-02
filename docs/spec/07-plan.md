@@ -23,7 +23,7 @@
 | 1 | 目录 | `app/{service,interface}/<svc>/`、`api/<svc>/v1/`、`clients/*`、`clients/packages/*`、`pkg/`、`tools/`、`deploy/`、`docs/` 齐备 | `ARCH-repo-01` |
 | 2 | Go 模块 | 根 `go.mod` 唯一；`depguard` 三条规则可执行且违规即红 | `ARCH-repo-02` |
 | 3 | 构建入口 | 根 `Makefile` 转发到 `script/make-rules/*.mk`，自动发现 `app/service/*/` 与 `app/interface/*/`；每个单元 `Makefile` 仅一行 `include ../../../script/make-rules/unit.mk` | `ARCH-repo-03` |
-| 4 | 服务骨架 | `tools/kratos-kit gen --name <svc>` 生成全量分层骨架：`cmd/main.go`、`configs/`、`internal/{conf,server,service,biz,wire}`（service 另有 `data` 与 `grpc.go`；接入层另有 `internal/data/client.go`），可起可停，无 `domain`/`model`；`data` 暂不进 wire 图，随首个仓储端口接图（`conf` 当前为手写 `conf.go`；`conf.proto` 与 `buf.gen.config.yaml` 属 S1 目标） | ADR-0021/0023/0093 |
+| 4 | 服务骨架 | `tools/kratos-kit gen --name <svc>` 生成全量分层骨架：`cmd/main.go`、`configs/`、`internal/{conf,server,service,biz,wire}`（service 另有 `data` 与 `grpc.go`；接入层另有 `internal/data/client.go`（脚手架占位）），可起可停，无 `domain`/`model`；`data` 暂不进 wire 图，随首个仓储端口接图（`conf` 当前为手写 `conf.go`；`conf.proto` 与 `buf.gen.config.yaml` 属 S1 目标） | ADR-0021/0023/0093 |
 | 5 | 契约 | `api/<svc>/v1/*.proto` + buf 配置（lint/breaking + 生成 Go/TS/validate/openapi），生成物入库且 `make gen && git diff --exit-code` 绿 | ADR-0002 |
 | 6 |接入层 | `storefront`（C 端）与 `staff`（后台/门店/骑手）两个部署单元，各自二进制 | ADR-0019 |
 | 7 | 迁移 | 至少 `platform` 的 `app/service/<svc>/migrations/` 由 goose 驱动；其余服务随切片补，迁移是发布独立步骤，不在应用启动里跑 | ADR-0024 |

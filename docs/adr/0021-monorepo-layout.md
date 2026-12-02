@@ -1,6 +1,6 @@
 # 单 module 大仓，`app/` + `api/` + `clients/`，边界由 lint 焊
 
-后端目录采用 Kratos 心智：`app/<layer>/<svc>`（服务实现，含 `cmd/`、`configs/`、`internal/{conf,server,service,biz,data}`；领域服务另有 `migrations/`）与 `api/<svc>/v1`（proto 契约与生成的 Go 代码同目录）。Kratos 把应用分成两类，目录也照此分层：`app/service/<svc>` 是领域服务（trade/catalog/fulfillment/member/platform），`app/interface/<svc>` 是 BFF/接入层（storefront/staff）。接入层的 `internal/server` 只放入站传输，出站的下游 client 归 `internal/data`（`server` 是入站、`client` 是出站，不混在一起）。C 端与后台前端放 `clients/{storefront,admin,rider,store}`，共享 TS 包放 `clients/packages/`（`types`/`api-client`/`capabilities`），机制库放 `pkg/`，生成器放 `tools/`，部署放 `deploy/`。
+后端目录采用 Kratos 心智：`app/<layer>/<svc>`（服务实现，含 `cmd/`、`configs/`、`internal/{conf,server,service,biz,data}`；领域服务另有 `migrations/`）与 `api/<svc>/v1`（proto 契约与生成的 Go 代码同目录）。Kratos 把应用分成两类，目录也照此分层：`app/service/<svc>` 是领域服务（trade/catalog/fulfillment/member/platform），`app/interface/<svc>` 是 BFF/接入层（storefront/staff）。接入层的 `internal/server` 只放入站传输，出站的下游 client 归 `internal/data`（`server` 是入站、`client` 是出站，不混在一起）。`data` 里一个下游一个文件（`store.go`、`queue.go`…），每个下游各自持有一条 gRPC 连接，`Data` 只负责组装与统一关闭；新增下游 = 新增文件 + `Data` 加一个字段。C 端与后台前端放 `clients/{storefront,admin,rider,store}`，共享 TS 包放 `clients/packages/`（`types`/`api-client`/`capabilities`），机制库放 `pkg/`，生成器放 `tools/`，部署放 `deploy/`。
 
 **整个后端只有一个 `go.mod`。** 服务边界不靠 module，靠 `depguard` 三条规则焊死：① `app/<layer>/<svc>/**` 不许 import 另一个 `app/*/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。
 

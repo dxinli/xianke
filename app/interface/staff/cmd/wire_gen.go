@@ -22,11 +22,12 @@ import (
 func wireApp(confServer *conf.Server, clients *conf.Clients, logger *slog.Logger) (*kratos.App, func(), error) {
 	staffUsecase := biz.NewStaffUsecase()
 	staffService := service.NewStaffService(staffUsecase)
-	dataClients, cleanup, err := data.NewClients(clients)
+	dataData, cleanup, err := data.NewData(clients)
 	if err != nil {
 		return nil, nil, err
 	}
-	storeUsecase := biz.NewStoreUsecase(dataClients)
+	store := data.ProvideStore(dataData)
+	storeUsecase := biz.NewStoreUsecase(store)
 	storeService := service.NewStoreService(storeUsecase)
 	httpServer := server.NewHTTPServer(confServer, staffService, storeService)
 	app := newApp(logger, httpServer)
