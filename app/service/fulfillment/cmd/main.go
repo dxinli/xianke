@@ -45,7 +45,8 @@ func main() {
 		os.Exit(1)
 	}
 
-	app, cleanup, err := wire.InitializeApp(&bc, logger)
+	// 组合根只接收各层要的窄配置结构，配置树不进业务层。
+	app, cleanup, err := wire.InitializeApp(bc.Server.GetHttp(), bc.Server.GetGrpc(), bc.GetData(), logger)
 	if err != nil {
 		logger.Error("装配失败", "err", err)
 		os.Exit(1)

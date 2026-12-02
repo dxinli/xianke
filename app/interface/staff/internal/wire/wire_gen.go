@@ -18,18 +18,18 @@ import (
 
 // Injectors from wire.go:
 
-func InitializeApp(c *conf.Bootstrap, logger *slog.Logger) (*kratos.App, func(), error) {
-	serverHTTP := provideServerHTTP(c)
+// InitializeApp 是组合根：只聚合各层 ProviderSet，新增构造器不用改这里。
+// 配置由 main 按窄结构传入，避免把整棵 Bootstrap 传进各层。
+func InitializeApp(httpCfg *conf.ServerHTTP, clientsCfg *conf.Clients, logger *slog.Logger) (*kratos.App, func(), error) {
 	staffUsecase := biz.NewStaffUsecase()
 	staffService := service.NewStaffService(staffUsecase)
-	clients := provideClients(c)
-	dataClients, cleanup, err := data.NewClients(clients)
+	clients, cleanup, err := data.NewClients(clientsCfg)
 	if err != nil {
 		return nil, nil, err
 	}
-	storeUsecase := biz.NewStoreUsecase(dataClients)
+	storeUsecase := biz.NewStoreUsecase(clients)
 	storeService := service.NewStoreService(storeUsecase)
-	httpServer := server.NewHTTPServer(serverHTTP, staffService, storeService)
+	httpServer := server.NewHTTPServer(httpCfg, staffService, storeService)
 	app := newApp(logger, httpServer)
 	return app, func() {
 		cleanup()

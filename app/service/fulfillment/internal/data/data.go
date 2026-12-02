@@ -12,10 +12,19 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/wire"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/dxinli/xianke/app/service/fulfillment/internal/biz"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
+)
+
+// ProviderSet 登记 data 的构造器与 biz 端口绑定；仓储实现不出本包。
+var ProviderSet = wire.NewSet(
+	NewData,
+	NewStoreRepo,
+	wire.Bind(new(biz.StoreRepo), new(*StoreRepo)),
 )
 
 // Data 持有连接池；生命周期跟进程一致。

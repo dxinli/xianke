@@ -18,20 +18,14 @@ import (
 	"github.com/go-kratos/kratos/v3"
 )
 
-func InitializeApp(c *conf.Bootstrap, logger *slog.Logger) (*kratos.App, func(), error) {
+// InitializeApp 是组合根：只聚合各层 ProviderSet，新增构造器不用改这里。
+// 配置由 main 按窄结构传入，避免把整棵 Bootstrap 传进各层。
+func InitializeApp(httpCfg *conf.ServerHTTP, grpcCfg *conf.ServerGRPC, dataCfg *conf.Data, logger *slog.Logger) (*kratos.App, func(), error) {
 	panic(wire.Build(
-		provideServerHTTP,
-		provideServerGRPC,
-		provideData,
-		data.NewData,
-		data.NewStoreRepo,
-		wire.Bind(new(biz.StoreRepo), new(*data.StoreRepo)),
-		biz.NewFulfillmentUsecase,
-		biz.NewStoreUsecase,
-		service.NewFulfillmentService,
-		service.NewStoreService,
-		server.NewHTTPServer,
-		server.NewGRPCServer,
+		biz.ProviderSet,
+		data.ProviderSet,
+		service.ProviderSet,
+		server.ProviderSet,
 		newApp,
 	))
 }

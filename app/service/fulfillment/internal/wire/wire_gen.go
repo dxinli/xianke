@@ -18,21 +18,20 @@ import (
 
 // Injectors from wire.go:
 
-func InitializeApp(c *conf.Bootstrap, logger *slog.Logger) (*kratos.App, func(), error) {
-	serverHTTP := provideServerHTTP(c)
+// InitializeApp 是组合根：只聚合各层 ProviderSet，新增构造器不用改这里。
+// 配置由 main 按窄结构传入，避免把整棵 Bootstrap 传进各层。
+func InitializeApp(httpCfg *conf.ServerHTTP, grpcCfg *conf.ServerGRPC, dataCfg *conf.Data, logger *slog.Logger) (*kratos.App, func(), error) {
 	fulfillmentUsecase := biz.NewFulfillmentUsecase()
 	fulfillmentService := service.NewFulfillmentService(fulfillmentUsecase)
-	httpServer := server.NewHTTPServer(serverHTTP, fulfillmentService)
-	serverGRPC := provideServerGRPC(c)
-	confData := provideData(c)
-	dataData, cleanup, err := data.NewData(confData)
+	httpServer := server.NewHTTPServer(httpCfg, fulfillmentService)
+	dataData, cleanup, err := data.NewData(dataCfg)
 	if err != nil {
 		return nil, nil, err
 	}
 	storeRepo := data.NewStoreRepo(dataData)
 	storeUsecase := biz.NewStoreUsecase(storeRepo)
 	storeService := service.NewStoreService(storeUsecase)
-	grpcServer := server.NewGRPCServer(serverGRPC, fulfillmentService, storeService)
+	grpcServer := server.NewGRPCServer(grpcCfg, fulfillmentService, storeService)
 	app := newApp(logger, httpServer, grpcServer)
 	return app, func() {
 		cleanup()
