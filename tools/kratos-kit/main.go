@@ -294,7 +294,7 @@ func moduleFromGoMod(root string) string {
 	if err != nil {
 		return "github.com/dxinli/xianke"
 	}
-	for _, line := range strings.Split(string(b), "\n") {
+	for line := range strings.SplitSeq(string(b), "\n") {
 		line = strings.TrimSpace(line)
 		if strings.HasPrefix(line, "module ") {
 			return strings.TrimSpace(strings.TrimPrefix(line, "module "))

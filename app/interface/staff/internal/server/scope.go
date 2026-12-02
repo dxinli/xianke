@@ -23,7 +23,7 @@ func devScopeMiddleware() middleware.Middleware {
 			}
 			raw := tr.RequestHeader().Get("X-Dev-Scope-Stores")
 			var ids []string
-			for _, v := range strings.Split(raw, ",") {
+			for v := range strings.SplitSeq(raw, ",") {
 				if v = strings.TrimSpace(v); v != "" {
 					ids = append(ids, v)
 				}

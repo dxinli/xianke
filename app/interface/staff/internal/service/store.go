@@ -61,7 +61,7 @@ func hasPerm(ctx context.Context, perm string) bool {
 	if !ok {
 		return false
 	}
-	for _, p := range strings.Split(tr.RequestHeader().Get("X-Dev-Perms"), ",") {
+	for p := range strings.SplitSeq(tr.RequestHeader().Get("X-Dev-Perms"), ",") {
 		if strings.TrimSpace(p) == perm {
 			return true
 		}
