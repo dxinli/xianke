@@ -4,16 +4,16 @@ import (
 	"context"
 
 	"github.com/go-kratos/kratos/v3/middleware"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/metadata"
-	"google.golang.org/grpc/status"
 
 	"github.com/dxinli/xianke/pkg/scope"
+
+	kerrors "github.com/go-kratos/kratos/v3/errors"
+	"google.golang.org/grpc/metadata"
 )
 
 // scopeMiddleware 把 gRPC metadata 里的 X-Scope 解进 ctx。
 //
-// 头格式非法按 InvalidArgument 拒绝；缺失按空 scope 处理（默认看不到任何数据）。
+// 头格式非法按参数错误拒绝；缺失按空 scope 处理（默认看不到任何数据）。
 // 这里只解析，不验签：验签在接入层与 platform 完成（ADR-0027），服务端再按
 // scope 过滤数据。
 func scopeMiddleware() middleware.Middleware {
@@ -29,9 +29,12 @@ func scopeMiddleware() middleware.Middleware {
 			}
 			sc, err := scope.Unmarshal(vals[0])
 			if err != nil {
-				return nil, status.Error(codes.InvalidArgument, "x-scope 不是合法 JSON")
+				return nil, kerrors.BadRequest(reasonInvalidArgument, "x-scope 不是合法 JSON").WithCause(err)
 			}
 			return next(scope.WithContext(ctx, sc), req)
 		}
 	}
 }
+
+// reasonInvalidArgument 是传输层参数错误的固定 reason（ADR-0094）。
+const reasonInvalidArgument = "INVALID_ARGUMENT"

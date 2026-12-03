@@ -2,19 +2,18 @@ package service
 
 import (
 	"context"
-	"errors"
 
 	v1 "github.com/dxinli/xianke/api/fulfillment/v1"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/biz"
 	"github.com/dxinli/xianke/pkg/scope"
 
-	kerrors "github.com/go-kratos/kratos/v3/errors"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 // StoreService 实现门店查询的 gRPC 契约。
+//
+// 本层只做协议转换：参数校验由 validate 中间件完成，错误（biz 已稳定成
+// Kratos 错误）原样返回，不在此重新分类。
 type StoreService struct {
 	v1.UnimplementedStoreServiceServer
 	uc *biz.StoreUsecase
@@ -27,16 +26,10 @@ func NewStoreService(uc *biz.StoreUsecase) *StoreService {
 
 // GetStore 查询门店详情；scope 从 ctx（gRPC metadata）取。
 func (s *StoreService) GetStore(ctx context.Context, req *v1.GetStoreRequest) (*v1.GetStoreResponse, error) {
-	if err := req.Validate(); err != nil {
-		return nil, status.Error(codes.InvalidArgument, err.Error())
-	}
 	sc, _ := scope.FromContext(ctx)
 	store, err := s.uc.GetStore(ctx, sc, req.GetStoreId())
-	if errors.Is(err, biz.ErrStoreNotFound) {
-		return nil, kerrors.NotFound(v1.ErrorReason_STORE_NOT_FOUND.String(), "门店不存在或不在数据范围内")
-	}
 	if err != nil {
-		return nil, status.Error(codes.Internal, "查询门店失败")
+		return nil, err
 	}
 	out := &v1.Store{
 		StoreId:      store.StoreID,

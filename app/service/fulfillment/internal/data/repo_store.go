@@ -26,6 +26,7 @@ func NewStoreRepo(d *Data) *StoreRepo {
 }
 
 // GetStore 实现 biz.StoreRepo；scope 外与不存在都返回 biz.ErrStoreNotFound。
+// 其他数据库错误原样上抛，由 biz 稳定成对外错误（本层不发明 reason）。
 func (r *StoreRepo) GetStore(ctx context.Context, sc scope.Scope, storeID string) (*biz.Store, error) {
 	if r.q == nil {
 		return nil, errors.New("data: 未配置数据库（data.database.source 为空）")
@@ -40,16 +41,5 @@ func (r *StoreRepo) GetStore(ctx context.Context, sc scope.Scope, storeID string
 	if err != nil {
 		return nil, fmt.Errorf("data: 查询门店 %q: %w", storeID, err)
 	}
-	out := &biz.Store{
-		StoreID:      row.StoreID,
-		CityID:       row.CityID,
-		Name:         row.Name,
-		Status:       biz.StoreStatus(row.Status),
-		StatusReason: row.StatusReason,
-	}
-	if row.ExpectedResumeAt.Valid {
-		t := row.ExpectedResumeAt.Time
-		out.ExpectedResumeAt = &t
-	}
-	return out, nil
+	return storeFromRow(row), nil
 }

@@ -8,6 +8,8 @@ import (
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/service"
 
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/middleware/validate"
 	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
@@ -22,6 +24,10 @@ func NewHTTPServer(c *conf.Server, svc *service.FulfillmentService) *http.Server
 		http.Address(hc.Address),
 		http.Network(hc.Network),
 		http.Timeout(timeout),
+		http.Middleware(
+			recovery.Recovery(),
+			validate.Validator(),
+		),
 	)
 	v1.RegisterFulfillmentHTTPServer(srv, svc)
 	// /healthz 只回答「进程活着」，不查依赖：依赖不可用时的行为由降级矩阵决定

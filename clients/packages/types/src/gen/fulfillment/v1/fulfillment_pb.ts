@@ -55,6 +55,8 @@ export const PingResponseSchema: GenMessage<PingResponse> = /*@__PURE__*/
  */
 export const Fulfillment: GenService<{
   /**
+   * perm: public
+   *
    * @generated from rpc fulfillment.v1.Fulfillment.Ping
    */
   ping: {

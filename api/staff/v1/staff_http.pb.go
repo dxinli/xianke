@@ -20,6 +20,7 @@ const _ = http.SupportPackageIsVersion3
 const OperationStaffPing = "/staff.v1.Staff/Ping"
 
 type StaffHTTPServer interface {
+	// Ping perm: public
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
 }
 
@@ -48,6 +49,7 @@ func _Staff_Ping0_HTTP_Handler(srv StaffHTTPServer) func(ctx http.Context) error
 }
 
 type StaffHTTPClient interface {
+	// Ping perm: public
 	Ping(ctx context.Context, req *PingRequest, opts ...http.CallOption) (rsp *PingResponse, err error)
 }
 
@@ -59,6 +61,7 @@ func NewStaffHTTPClient(client *http.Client) StaffHTTPClient {
 	return &StaffHTTPClientImpl{client}
 }
 
+// Ping perm: public
 func (c *StaffHTTPClientImpl) Ping(ctx context.Context, in *PingRequest, opts ...http.CallOption) (*PingResponse, error) {
 	var out PingResponse
 	pattern := "/v1/staff/ping"

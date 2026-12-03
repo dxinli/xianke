@@ -6,6 +6,8 @@ import (
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/service"
 
+	"github.com/go-kratos/kratos/v3/middleware/recovery"
+	"github.com/go-kratos/kratos/v3/middleware/validate"
 	"github.com/go-kratos/kratos/v3/transport/grpc"
 )
 
@@ -20,8 +22,12 @@ func NewGRPCServer(c *conf.Server, svc *service.FulfillmentService, storeSvc *se
 		grpc.Address(gc.Address),
 		grpc.Network(gc.Network),
 		grpc.Timeout(timeout),
-		// scope 从 metadata 解进 ctx，仓储据此过滤数据（ADR-0027）。
-		grpc.Middleware(scopeMiddleware()),
+		grpc.Middleware(
+			recovery.Recovery(),
+			validate.Validator(),
+			// scope 从 metadata 解进 ctx，仓储据此过滤数据（ADR-0027）。
+			scopeMiddleware(),
+		),
 	)
 	v1.RegisterFulfillmentServer(srv, svc)
 	v1.RegisterStoreServiceServer(srv, storeSvc)

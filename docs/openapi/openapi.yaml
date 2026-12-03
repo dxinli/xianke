@@ -10,6 +10,7 @@ paths:
         get:
             tags:
                 - Staff
+            description: 'perm: public'
             operationId: Staff_Ping
             parameters:
                 - name: msg

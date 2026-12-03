@@ -21,16 +21,17 @@
 
 ## 2. 错误码
 
-- **API-err-01** `MUST`：错误码是每服务 `api/<svc>/v1/error_reason.proto` 里的 `ErrorReason` enum，由 `protoc-gen-go` 生成 Go 常量；调用点用 `errors.NotFound(v1.ErrorReason_X.String(), "文案")` 构造，`MUST NOT` 手写 reason 字符串或裸 `errors.New` 作为对外错误（ADR-0094）。
+- **API-err-01** `MUST`：错误码是每服务 `api/<svc>/v1/error_reason.proto` 里的 `ErrorReason` enum，由 `protoc-gen-go` 生成 Go 常量；调用点用 `errors.NotFound(v1.ErrorReason_X.String(), "文案")` 构造，`MUST NOT` 手写 reason 字符串或裸 `errors.New` 作为对外错误（ADR-0094）。枚举保持朴素 enum 即可，**不需要** `protoc-gen-go-errors`：Kratos v3 官方模板同样不配该插件（[errors 文档](https://go-kratos.dev/zh-cn/docs/component/errors/)）。
 - **API-err-02** `MUST`：`reason` 是唯一业务身份（客户端按它分支），`code` 是 HTTP 状态（由错误构造函数决定），`message` 是用户可见文案（随服务发布）；`MUST NOT` 引入数字业务码或 `message_key`（ADR-0094）。
 - **API-err-03** `MUST`：enum 值只增不改名、不复用编号；废弃值保留并注释 `deprecated`（ADR-0094）。
-- **API-err-04** `MUST`：参数、鉴权、限流与内部错误用传输层 helper（`InvalidArgument`/`Unauthenticated`/`PermissionDenied`/`TooManyRequests`/`Internal`），只有业务规则拒绝进 `ErrorReason`，两者不混（ADR-0094）。
+- **API-err-04** `MUST`：参数、鉴权、限流与内部错误用传输层 helper（`InvalidArgument`/`Unauthenticated`/`PermissionDenied`/`TooManyRequests`/`InternalServer`），只有业务规则拒绝进 `ErrorReason`，两者不混（ADR-0094）。
 - **API-err-05** `MUST`：接入层原样透传下游的 `reason`/`code`/`message`，`MUST NOT` 翻译或改写；只有 BFF 自己做出的业务拒绝才用 `staff` 的 `ErrorReason`（ADR-0094）。
+- **API-err-06** `MUST`：错误按层收敛——`biz` 定义业务拒绝（`ErrorReason`），并把仓储/client 的未预期错误稳定成 helper 错误（`WithCause` 保留根因）；`data` 只把基础设施错误翻译成 biz 错误或原样上抛，`MUST NOT` 发明 reason；`service` 只做协议转换并原样返回错误，不再分类；传输中间件用 helper 处理参数校验、鉴权、限流（ADR-0094）。
 
 ## 3. 鉴权与请求头
 
 - **API-auth-01** `MUST`：用户侧令牌走 `Authorization: Bearer <opaque>`；后台请求由接入层（`staff` 部署单元，**不是独立 sidecar**）注入 `X-Scope`（签名 + 过期）与 `X-Request-Id`；`storefront` 与 `staff` 按调用方身份隔离，`MUST NOT` 互相代发（ADR-0002、ADR-0027）。
-- **API-auth-02** `MUST`：每个对外方法在 proto 注释里声明权限点（`perm: order.cancel`），并在代码里登记同一映射，两者不一致 CI 阻断；漏声明默认拒绝（ADR-0073）。公开端点（`/healthz`、回调、开放接口、S0 `ping`）必须显式声明 `perm: public` 或 `auth: signature` / `auth: appkey-hmac`，不得留空；其余漏声明默认拒绝。**数据范围 `MUST NOT` 出现在请求体或 query**：后台方法的数据范围只来自签名 `X-Scope`，服务端把它作为 Repo 的第一个参数（ADR-0027、`09-security.md` SEC-authz-03）。
+- **API-auth-02** `MUST`：每个对外方法在 proto 注释里声明权限点（`perm: order.cancel`），并在接入层的代码里按传输 operation 登记同一映射，两者不一致 CI 阻断；**校验由接入层中间件集中执行**，`service`/`biz` 不做权限判断；漏声明默认拒绝（ADR-0073）。公开端点（`/healthz`、回调、开放接口、S0 `ping`）必须显式声明 `perm: public` 或 `auth: signature` / `auth: appkey-hmac`，不得留空；其余漏声明默认拒绝。**数据范围 `MUST NOT` 出现在请求体或 query**：后台方法的数据范围只来自签名 `X-Scope`，服务端把它作为 Repo 的第一个参数（ADR-0027、`09-security.md` SEC-authz-03）。
 - **API-auth-03** `MUST`：`X-Request-Id` 贯穿接入层 → 服务 → 日志 → outbox → 审计，缺失由入口生成，`MUST NOT` 丢弃（`09-security.md` SEC-audit-03）。
 - **API-auth-04** `MUST`：客户端版本门禁在接入层统一校验（`min_version.<client>`），低于下限返回固定 `reason` + 升级引导（ADR-0043）。
 
@@ -82,4 +83,4 @@
 
 ## 10. 条款索引
 
-`API-def-01..04` · `API-gen-01..03` · `API-err-01..05` · `API-auth-01..04` · `API-idem-01..05` · `API-page-01..05` · `API-lim-01` · `API-in-01` · `API-cb-01` · `API-ver-01..03`。共 32 条。
+`API-def-01..04` · `API-gen-01..03` · `API-err-01..06` · `API-auth-01..04` · `API-idem-01..05` · `API-page-01..05` · `API-lim-01` · `API-in-01` · `API-cb-01` · `API-ver-01..03`。共 33 条。

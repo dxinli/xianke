@@ -20,6 +20,7 @@ const _ = http.SupportPackageIsVersion3
 const OperationFulfillmentPing = "/fulfillment.v1.Fulfillment/Ping"
 
 type FulfillmentHTTPServer interface {
+	// Ping perm: public
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
 }
 
@@ -48,6 +49,7 @@ func _Fulfillment_Ping0_HTTP_Handler(srv FulfillmentHTTPServer) func(ctx http.Co
 }
 
 type FulfillmentHTTPClient interface {
+	// Ping perm: public
 	Ping(ctx context.Context, req *PingRequest, opts ...http.CallOption) (rsp *PingResponse, err error)
 }
 
@@ -59,6 +61,7 @@ func NewFulfillmentHTTPClient(client *http.Client) FulfillmentHTTPClient {
 	return &FulfillmentHTTPClientImpl{client}
 }
 
+// Ping perm: public
 func (c *FulfillmentHTTPClientImpl) Ping(ctx context.Context, in *PingRequest, opts ...http.CallOption) (*PingResponse, error) {
 	var out PingResponse
 	pattern := "/v1/fulfillment/ping"

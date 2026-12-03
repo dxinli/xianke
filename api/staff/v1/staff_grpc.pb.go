@@ -29,6 +29,7 @@ const (
 // Staff 是运营后台、门店端与骑手端的接入层契约占位：S0 只提供一条 Ping。
 // 三个端共用这一层，差异放在 proto 文件与路由前缀里（ADR-0019、ADR-0074）。
 type StaffClient interface {
+	// perm: public
 	Ping(ctx context.Context, in *PingRequest, opts ...grpc.CallOption) (*PingResponse, error)
 }
 
@@ -57,6 +58,7 @@ func (c *staffClient) Ping(ctx context.Context, in *PingRequest, opts ...grpc.Ca
 // Staff 是运营后台、门店端与骑手端的接入层契约占位：S0 只提供一条 Ping。
 // 三个端共用这一层，差异放在 proto 文件与路由前缀里（ADR-0019、ADR-0074）。
 type StaffServer interface {
+	// perm: public
 	Ping(context.Context, *PingRequest) (*PingResponse, error)
 	mustEmbedUnimplementedStaffServer()
 }

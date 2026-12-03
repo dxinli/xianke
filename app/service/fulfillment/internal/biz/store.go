@@ -5,12 +5,21 @@ import (
 	"errors"
 	"time"
 
+	v1 "github.com/dxinli/xianke/api/fulfillment/v1"
 	"github.com/dxinli/xianke/pkg/scope"
+
+	kerrors "github.com/go-kratos/kratos/v3/errors"
 )
 
 // ErrStoreNotFound 表示门店不存在，或不在调用方的数据范围内。
-// 两种情况在传输层映射为同一个 reason，避免调用方探测门店是否存在。
-var ErrStoreNotFound = errors.New("biz: store not found")
+// 两种情况在传输层映射为同一个 reason，避免调用方探测门店是否存在（ADR-0094）。
+var ErrStoreNotFound = kerrors.NotFound(
+	v1.ErrorReason_STORE_NOT_FOUND.String(),
+	"门店不存在或不在数据范围内",
+)
+
+// reasonInternal 是未预期失败的固定 reason；对外只暴露稳定文案，根因留在 cause。
+const reasonInternal = "INTERNAL"
 
 // StoreStatus 是营业四态（ADR-0048）；值必须与 PG enum 一致。
 type StoreStatus string
@@ -52,9 +61,23 @@ func NewStoreUsecase(repo StoreRepo) *StoreUsecase {
 }
 
 // GetStore 查询一家门店；scope 为空时直接按不存在处理。
+//
+// 错误职责：仓储错误是实现细节，业务拒绝用 ErrStoreNotFound，其余在这里
+// 稳定成 InternalServer 并保留 cause（kratos 官方 errors 指南）。
 func (uc *StoreUsecase) GetStore(ctx context.Context, sc scope.Scope, storeID string) (*Store, error) {
 	if sc.IsEmpty() {
 		return nil, ErrStoreNotFound
 	}
-	return uc.repo.GetStore(ctx, sc, storeID)
+	st, err := uc.repo.GetStore(ctx, sc, storeID)
+	if err != nil {
+		if errors.Is(err, ErrStoreNotFound) {
+			return nil, err
+		}
+		var ke *kerrors.Error
+		if errors.As(err, &ke) {
+			return nil, err
+		}
+		return nil, kerrors.InternalServer(reasonInternal, "查询门店失败").WithCause(err)
+	}
+	return st, nil
 }
