@@ -31,6 +31,11 @@ func (s *StoreService) GetStore(ctx context.Context, req *v1.GetStoreRequest) (*
 	if err != nil {
 		return nil, err
 	}
+	return &v1.GetStoreResponse{Store: toProtoStore(store)}, nil
+}
+
+// toProtoStore 把 domain 门店转换为契约结构。
+func toProtoStore(store *biz.Store) *v1.Store {
 	out := &v1.Store{
 		StoreId:      store.StoreID,
 		CityId:       store.CityID,
@@ -41,7 +46,7 @@ func (s *StoreService) GetStore(ctx context.Context, req *v1.GetStoreRequest) (*
 	if store.ExpectedResumeAt != nil {
 		out.ExpectedResumeAt = timestamppb.New(*store.ExpectedResumeAt)
 	}
-	return &v1.GetStoreResponse{Store: out}, nil
+	return out
 }
 
 // toProtoStatus 把领域状态映射为契约枚举；未知值按 UNSPECIFIED 返回。

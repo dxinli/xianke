@@ -26,8 +26,8 @@ func wireApp(confServer *conf.Server, clients *conf.Clients, logger *slog.Logger
 	if err != nil {
 		return nil, nil, err
 	}
-	store := data.ProvideStore(dataData)
-	storeUsecase := biz.NewStoreUsecase(store)
+	storeRepo := data.NewStoreRepo(dataData)
+	storeUsecase := biz.NewStoreUsecase(storeRepo)
 	storeService := service.NewStoreService(storeUsecase)
 	httpServer := server.NewHTTPServer(confServer, staffService, storeService)
 	app := newApp(logger, httpServer)

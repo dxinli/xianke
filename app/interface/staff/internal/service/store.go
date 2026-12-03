@@ -31,6 +31,11 @@ func (s *StoreService) GetStore(ctx context.Context, req *v1.GetStoreRequest) (*
 	if err != nil {
 		return nil, err // 下游错误原样透传（API-err-05）。
 	}
+	return &v1.GetStoreResponse{Store: toProtoStore(st)}, nil
+}
+
+// toProtoStore 把 biz 视图转换为 staff 的 reply 视图。
+func toProtoStore(st *biz.Store) *v1.GetStoreResponse_Store {
 	out := &v1.GetStoreResponse_Store{
 		StoreId:      st.StoreID,
 		CityId:       st.CityID,
@@ -41,5 +46,5 @@ func (s *StoreService) GetStore(ctx context.Context, req *v1.GetStoreRequest) (*
 	if st.ExpectedResumeAt != nil {
 		out.ExpectedResumeAt = timestamppb.New(*st.ExpectedResumeAt)
 	}
-	return &v1.GetStoreResponse{Store: out}, nil
+	return out
 }

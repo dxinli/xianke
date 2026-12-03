@@ -20,6 +20,7 @@
 - 单仓 monorepo，后端**只有一个 `go.mod`**：`app/{service,interface}/<svc>`（`service` 领域服务、`interface` BFF/接入层）、`api/<svc>/v1`（契约与生成的 Go 同目录）、`pkg/`（机制库）、`tools/`（生成器与脚手架）、`clients/{storefront,admin,rider,store}`、`clients/packages/{types,api-client,capabilities}`、`deploy/`。前端子目录不带 web/h5/android 端名，`storefront` 与 Kratos 接入单元同名。见 `docs/adr/0021-monorepo-layout.md`。
 - 服务边界不靠 module，靠 `depguard` 三条规则：① 一个 `app/<layer>/<svc>/**` 不许 import 另一个 `app/*/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。CI 必须跑。
 - `internal` 保持 Kratos 三段：`service`（传输层校验与协议转换）→ `biz`（用例与纯逻辑）→ `data`（`sqlcgen` 与 pgx 仓储、outbox 写入）；**不加 `domain`/`model` 层**。错误也按这三段收敛：`biz` 定义并返回对外错误（业务拒绝用 `error_reason.proto` 的 `ErrorReason`，未预期错误用 Kratos helper 并 `WithCause` 保留根因），`data` 只翻译基础设施错误或原样上抛，`service` 只转换协议并原样返回；参数校验与鉴权在接入层中间件。公开错误用 Kratos errors，普通根因用标准库 errors；目标类型编译期已知时用 `stderrors.AsType[T](err)` 提取错误（Kratos errors 未代理 `AsType`，不用 `errors.As` + 预声明变量）；同文件同时 import 时标准库别名 `stderrors`（ADR-0094）。
+- `internal/data` 的文件拆分与命名以 ADR-0021 的「数据层文件与命名」为唯一正文：一个适配目标一个文件、`data.go` 只做装配、repo/client 类型不导出且构造器返回 `biz` 接口。本文件不复制细节。
 - 权限判断不进 `service`/`biz`：权限点在 proto 声明、在接入层按传输 operation 的映射表登记，由中间件集中执行（ADR-0073）。
 - 两套构建并存：TS 侧 pnpm workspace；Android 侧 Gradle。CI 按改动路径过滤，不跑全量。
 - 业务规则与数据模型只有一套；端差异收敛在能力适配层 + 配置开关，不在各端各写一份规则。
