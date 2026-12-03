@@ -6,6 +6,7 @@ import (
 	"{{.Module}}/app/{{.Layer}}/{{.Name}}/internal/conf"
 	"{{.Module}}/app/{{.Layer}}/{{.Name}}/internal/service"
 
+	"{{.Module}}/pkg/validation"
 	"github.com/go-kratos/kratos/v3/transport/grpc"
 )
 
@@ -19,6 +20,9 @@ func NewGRPCServer(c *conf.ServerGRPC, svc *service.{{.Title}}Service) *grpc.Ser
 		grpc.Address(c.Address),
 		grpc.Network(c.Network),
 		grpc.Timeout(timeout),
+		grpc.Middleware(
+			validation.Middleware(),
+		),
 	)
 	v1.Register{{.Title}}Server(srv, svc)
 	return srv

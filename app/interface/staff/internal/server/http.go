@@ -8,8 +8,8 @@ import (
 	"github.com/dxinli/xianke/app/interface/staff/internal/conf"
 	"github.com/dxinli/xianke/app/interface/staff/internal/service"
 
+	"github.com/dxinli/xianke/pkg/validation"
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
-	"github.com/go-kratos/kratos/v3/middleware/validate"
 	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
@@ -28,7 +28,7 @@ func NewHTTPServer(c *conf.Server, svc *service.StaffService, storeSvc *service.
 			recovery.Recovery(),
 			devScopeMiddleware(),
 			authzMiddleware(),
-			validate.Validator(),
+			validation.Middleware(),
 		),
 	)
 	v1.RegisterStaffHTTPServer(srv, svc)

@@ -75,7 +75,7 @@
 ## 安全基线
 
 - 按 id 取/改单据必须过两道校验：**scope 覆盖**（签发 scope 是否含该单据的 `store_id`/`city_id`/`user_id`）与**归属**（C 端订单属当前用户、拣货任务属该门店），禁止只凭 id 直查；越界返回 **404 不 403** 并写审计，同账号短时大量归属 404 计探测告警（ADR-0064）。
-- 输入四条：`service` 层用生成 `Validate()`（`biz` 不信输入）；SQL 全参数化（CI 扫描拼接，排序/列名只走白名单）；富文本白名单 + 服务端清洗；上传只走预签名 + 回源校验，服务端不代理文件流量。
+- 输入四条：`service` 层前的服务器中间件用 protovalidate 校验（规则在 proto，`biz` 不信输入）；SQL 全参数化（CI 扫描拼接，排序/列名只走白名单）；富文本白名单 + 服务端清洗；上传只走预签名 + 回源校验，服务端不代理文件流量。
 - 防重放：用户侧靠不透明令牌 + `idempotency_key`（PG 24h）；开放接口 `HMAC-SHA256(方法+路径+body 摘要+timestamp+nonce)`，timestamp 窗口 5 分钟、nonce Redis 10 分钟；回调走渠道验签。
 - 敏感数据默认掩码（手机号中间四位、地址到街道、身份证/银行卡全掩）；看全量需重输密码 + 审计（`viewer_id`/对象/字段/原因）；导出默认脱敏，明文导出走审批 + 水印 + 24h 链接，客服只读视图无明文导出。
 - 安全基线四件：CI 跑 `govulncheck` + `pnpm audit`（高危阻断、中危进 ISSUE）；镜像最小化 + 非 root + 只读根、不挂 docker socket/宿主目录；TLS + HSTS + CSP 白名单 + cookie `HttpOnly/Secure/SameSite`；密钥季度轮换（双密钥并存）走运维动作 + 审计。

@@ -1,22 +1,29 @@
 version: v2
+# 两个模块共用一套 lint/breaking；模块路径即 proto 根，生成时按模块根裁剪路径。
 modules:
+  # 对外契约：api/<svc>/v1，Go/TS/openapi 的唯一输入。
   - path: api
+  # 内部启动配置结构：app/<layer>/<svc>/internal/conf。
+  # package 是 <svc>.conf.v1，故意不含 internal，所以目录与包名不匹配。
   - path: app
     lint:
       except:
         - PACKAGE_DIRECTORY_MATCH
+# 依赖版本由 buf.lock 锁定并入库；升级走 `buf dep update`，与生成模板无关。
 deps:
   - buf.build/googleapis/googleapis
-  - buf.build/envoyproxy/protoc-gen-validate
+  # 运行时校验规则（CEL）的选项 proto；不生成代码，由 protovalidate-go 读取 descriptor 执行。
+  - buf.build/bufbuild/protovalidate
 lint:
   use:
     - STANDARD
   except:
-    - PACKAGE_VERSION_SUFFIX
+    # Kratos 官方布局的服务名就是 Member/Trade，不带 Service 后缀。
     - SERVICE_SUFFIX
-    # 错误码的 reason 直接用 STORE_NOT_FOUND（客户端按它分支），不加枚举名前缀；
-    # 与 kratos-layout 的 TODO_NOT_FOUND 写法一致（ADR-0094）
+    # 错误码的 reason 直接用 STORE_NOT_FOUND（客户端按它分支），不加 ERROR_REASON_ 前缀；
+    # 与 kratos-layout 的 TODO_NOT_FOUND 写法一致（ADR-0094）。
     - ENUM_VALUE_PREFIX
 breaking:
+  # 只增不破；FILE 是 v2 最严类别，api 与 app 都在检查范围内。
   use:
     - FILE

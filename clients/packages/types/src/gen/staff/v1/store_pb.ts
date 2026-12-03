@@ -7,14 +7,14 @@ import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2
 import { file_google_api_annotations } from "../../google/api/annotations_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import { file_validate_validate } from "../../validate/validate_pb";
+import { file_buf_validate_validate } from "../../buf/validate/validate_pb";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file staff/v1/store.proto.
  */
 export const file_staff_v1_store: GenFile = /*@__PURE__*/
-  fileDesc("ChRzdGFmZi92MS9zdG9yZS5wcm90bxIIc3RhZmYudjEiLgoPR2V0U3RvcmVSZXF1ZXN0EhsKCHN0b3JlX2lkGAEgASgJQgn6QgZyBBABGEAi3QEKEEdldFN0b3JlUmVzcG9uc2USLwoFc3RvcmUYASABKAsyIC5zdGFmZi52MS5HZXRTdG9yZVJlc3BvbnNlLlN0b3JlGpcBCgVTdG9yZRIQCghzdG9yZV9pZBgBIAEoCRIPCgdjaXR5X2lkGAIgASgJEgwKBG5hbWUYAyABKAkSDgoGc3RhdHVzGAQgASgJEhUKDXN0YXR1c19yZWFzb24YBSABKAkSNgoSZXhwZWN0ZWRfcmVzdW1lX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDJ2CgxTdG9yZVNlcnZpY2USZgoIR2V0U3RvcmUSGS5zdGFmZi52MS5HZXRTdG9yZVJlcXVlc3QaGi5zdGFmZi52MS5HZXRTdG9yZVJlc3BvbnNlIiOC0+STAh0SGy92MS9zdGFmZi9zdG9yZXMve3N0b3JlX2lkfUIqWihnaXRodWIuY29tL2R4aW5saS94aWFua2UvYXBpL3N0YWZmL3YxO3YxYgZwcm90bzM", [file_google_api_annotations, file_google_protobuf_timestamp, file_validate_validate]);
+  fileDesc("ChRzdGFmZi92MS9zdG9yZS5wcm90bxIIc3RhZmYudjEiLgoPR2V0U3RvcmVSZXF1ZXN0EhsKCHN0b3JlX2lkGAEgASgJQgm6SAZyBBABGEAi3QEKEEdldFN0b3JlUmVzcG9uc2USLwoFc3RvcmUYASABKAsyIC5zdGFmZi52MS5HZXRTdG9yZVJlc3BvbnNlLlN0b3JlGpcBCgVTdG9yZRIQCghzdG9yZV9pZBgBIAEoCRIPCgdjaXR5X2lkGAIgASgJEgwKBG5hbWUYAyABKAkSDgoGc3RhdHVzGAQgASgJEhUKDXN0YXR1c19yZWFzb24YBSABKAkSNgoSZXhwZWN0ZWRfcmVzdW1lX2F0GAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcDJ2CgxTdG9yZVNlcnZpY2USZgoIR2V0U3RvcmUSGS5zdGFmZi52MS5HZXRTdG9yZVJlcXVlc3QaGi5zdGFmZi52MS5HZXRTdG9yZVJlc3BvbnNlIiOC0+STAh0SGy92MS9zdGFmZi9zdG9yZXMve3N0b3JlX2lkfUIqWihnaXRodWIuY29tL2R4aW5saS94aWFua2UvYXBpL3N0YWZmL3YxO3YxYgZwcm90bzM", [file_google_api_annotations, file_google_protobuf_timestamp, file_buf_validate_validate]);
 
 /**
  * @generated from message staff.v1.GetStoreRequest

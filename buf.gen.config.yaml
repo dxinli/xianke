@@ -1,13 +1,14 @@
 version: v2
-# 启动配置结构由 internal/conf/conf.proto 生成（CFG-split-01）。
-# 只生成 Go 结构与 validate（缺项启动失败）
+# 启动配置模板：app 模块 → Go 结构（缺项启动失败，CFG-split-01）。
 # `out: app` + `paths=source_relative` 让产物落回 proto 旁边的 internal/conf/conf.pb.go。
+# 校验不生成代码：conf.Bootstrap 的 Validate 方法调 protovalidate（ADR-0098）。
+# 当前单独执行 `buf generate --template buf.gen.config.yaml`；接入 make gen / kratos-kit
+# 的编排另行处理（ADR-0023）。
+inputs:
+  # 只取 app 模块。少了这一行，api/ 下的契约会再生成一份到 app/<svc>/v1，成为错位产物。
+  - directory: app
+# 不设 `clean: true`：`out` 指向 `app`（含全部 Go 源与 proto），clean 会先清空输出目录。
 plugins:
   - local: protoc-gen-go
     out: app
     opt: paths=source_relative
-  - local: protoc-gen-validate
-    out: app
-    opt:
-      - paths=source_relative
-      - lang=go

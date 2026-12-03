@@ -50,7 +50,7 @@
 
 ## 4. 输入、输出与文件
 
-- **SEC-in-01** `MUST`：所有入参在 `service` 层过生成的 `Validate()`（长度/范围/枚举/必填）；`biz` 不假设输入可信（ADR-0064）。
+- **SEC-in-01** `MUST`：所有入参在服务器中间件过 protovalidate（规则在 proto 的 `buf.validate` CEL，长度/范围/枚举/必填）；`biz` 不假设输入可信（ADR-0064、ADR-0098）。
 - **SEC-in-02** `MUST`：SQL 全参数化（sqlc 生成与手写 pgx 均 `$n`）；`MUST NOT` 字符串拼 SQL；排序字段与列名只走白名单 `querybuilder`；CI 扫拼接模式（ADR-0022、ADR-0064）。
 - **SEC-in-03** `MUST`：富文本按白名单标签服务端清洗后存储，前端按结构化节点渲染，`MUST NOT` 直接 `v-html`/`innerHTML`（ADR-0052、ADR-0064）。
 - **SEC-in-04** `MUST`：上传只走预签名直传 + 回源校验（类型/大小/尺寸/可选摘要）；服务端**永不代理文件流量**；敏感影像独立桶、独立凭证（ADR-0031、ADR-0061）。

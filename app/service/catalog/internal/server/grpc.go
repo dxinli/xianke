@@ -6,6 +6,7 @@ import (
 	"github.com/dxinli/xianke/app/service/catalog/internal/conf"
 	"github.com/dxinli/xianke/app/service/catalog/internal/service"
 
+	"github.com/dxinli/xianke/pkg/validation"
 	"github.com/go-kratos/kratos/v3/transport/grpc"
 )
 
@@ -19,6 +20,9 @@ func NewGRPCServer(c *conf.ServerGRPC, svc *service.CatalogService) *grpc.Server
 		grpc.Address(c.Address),
 		grpc.Network(c.Network),
 		grpc.Timeout(timeout),
+		grpc.Middleware(
+			validation.Middleware(),
+		),
 	)
 	v1.RegisterCatalogServer(srv, svc)
 	return srv

@@ -13,8 +13,6 @@ gen.kratos:
 gen.buf:
 	@echo "===========> buf generate"
 	@buf generate
-	@echo "===========> buf generate --template buf.gen.openapi.yaml"
-	@buf generate --template buf.gen.openapi.yaml
 
 gen.sqlc:
 	@set -e; for d in $(APP_DIRS); do \
@@ -34,4 +32,5 @@ gen.wire:
 
 buf.breaking: toolchain
 	@echo "===========> buf breaking against main"
-	@buf breaking --against '.git#branch=main'
+	# --exclude-imports：依赖里的选项 proto 不是本仓库契约，换依赖不算破坏。
+	@buf breaking --against '.git#branch=main' --exclude-imports

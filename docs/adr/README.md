@@ -107,3 +107,4 @@
 | [0095](./0095-data-naming-and-lifecycle-conventions.md) | 表名单数、保留字加服务前缀、主键 IDENTITY；跨服务存不可变 ID；不软删；主库不设只读报表角色；比率 numeric(6,4) |
 | [0096](./0096-inbound-timeout-and-retry.md) | 入站超时 3s/10s、同幂等键最多 2 次；可重试 = 429/5xx + Retry-After，带 reason 的 4xx 不可重试；与出站 ADR-0028 分开 |
 | [0097](./0097-structured-config-tables.md) | 配置两类形态：标量键沿用五类；多行/多维规则落服务侧结构化表，配置中心只存版本指针；禁自由 JSON |
+| [0098](./0098-protovalidate-cel.md) | 校验用 protovalidate：规则 `buf.validate` CEL 写 proto、运行时执行；不生成 Validate 代码；删除 PGV，模板收敛为两份 |

@@ -7,7 +7,7 @@
 package v1
 
 import (
-	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -260,13 +260,13 @@ var File_fulfillment_v1_store_proto protoreflect.FileDescriptor
 
 const file_fulfillment_v1_store_proto_rawDesc = "" +
 	"\n" +
-	"\x1afulfillment/v1/store.proto\x12\x0efulfillment.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17validate/validate.proto\"7\n" +
+	"\x1afulfillment/v1/store.proto\x12\x0efulfillment.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"7\n" +
 	"\x0fGetStoreRequest\x12$\n" +
-	"\bstore_id\x18\x01 \x01(\tB\t\xfaB\x06r\x04\x10\x01\x18@R\astoreId\"I\n" +
-	"\x10GetStoreResponse\x125\n" +
-	"\x05store\x18\x01 \x01(\v2\x15.fulfillment.v1.StoreB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x05store\"\x86\x02\n" +
+	"\bstore_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\astoreId\"G\n" +
+	"\x10GetStoreResponse\x123\n" +
+	"\x05store\x18\x01 \x01(\v2\x15.fulfillment.v1.StoreB\x06\xbaH\x03\xc8\x01\x01R\x05store\"\x86\x02\n" +
 	"\x05Store\x12$\n" +
-	"\bstore_id\x18\x01 \x01(\tB\t\xfaB\x06r\x04\x10\x01\x18@R\astoreId\x12\x17\n" +
+	"\bstore_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\astoreId\x12\x17\n" +
 	"\acity_id\x18\x02 \x01(\tR\x06cityId\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12;\n" +
 	"\x06status\x18\x04 \x01(\x0e2#.fulfillment.v1.StoreBusinessStatusR\x06status\x12#\n" +

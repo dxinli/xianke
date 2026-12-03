@@ -9,7 +9,7 @@
 - 后端 Go + Kratos v3；五个服务 `trade`/`catalog`/`fulfillment`/`member`/`platform` + 接入层两个部署单元 `storefront`/`staff`。PostgreSQL 是唯一权威库，Redis 只放可丢数据，RocketMQ 承载领域事件。
 - 仓库形态、服务边界、技术栈见 @docs/agents/rules/delivery-and-repo.md；数据权威表见 `docs/spec/01-architecture.md` 的 `ARCH-auth-02`。
 - **单人 + AI 长期维护**：任何设计必须能由一个人部署、回滚、排查；每引入一个可独立部署单元，要能回答「它换来了什么、一个人怎么运维它」。
-- 当前阶段：**S0 骨架已落地**（`make gen`/`build`/`lint`/`docs-check` 绿；五个服务 + 两个接入可起可停、有 `/healthz`），正在进入 S1 最小交易闭环。`docs/adr/` 0001–0097 是决策理由库（索引在 `docs/adr/README.md`），`docs/spec/` 是系统级规格（分层规则见 `docs/spec/README.md`），`GLOSSARY.md` 是术语表，`docs/需求文档.md` 是需求源（v2.3.29）。
+- 当前阶段：**S0 骨架已落地**（`make gen`/`build`/`lint`/`docs-check` 绿；五个服务 + 两个接入可起可停、有 `/healthz`），正在进入 S1 最小交易闭环。`docs/adr/` 0001–0098 是决策理由库（索引在 `docs/adr/README.md`），`docs/spec/` 是系统级规格（分层规则见 `docs/spec/README.md`），`GLOSSARY.md` 是术语表，`docs/需求文档.md` 是需求源（v2.3.29）。
 
 ## 常用命令
 

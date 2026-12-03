@@ -8,8 +8,8 @@ import (
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/conf"
 	"github.com/dxinli/xianke/app/service/fulfillment/internal/service"
 
+	"github.com/dxinli/xianke/pkg/validation"
 	"github.com/go-kratos/kratos/v3/middleware/recovery"
-	"github.com/go-kratos/kratos/v3/middleware/validate"
 	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
@@ -26,7 +26,7 @@ func NewHTTPServer(c *conf.Server, svc *service.FulfillmentService) *http.Server
 		http.Timeout(timeout),
 		http.Middleware(
 			recovery.Recovery(),
-			validate.Validator(),
+			validation.Middleware(),
 		),
 	)
 	v1.RegisterFulfillmentHTTPServer(srv, svc)

@@ -7,7 +7,7 @@
 package conf
 
 import (
-	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -373,31 +373,32 @@ var File_service_fulfillment_internal_conf_conf_proto protoreflect.FileDescripto
 
 const file_service_fulfillment_internal_conf_conf_proto_rawDesc = "" +
 	"\n" +
-	",service/fulfillment/internal/conf/conf.proto\x12\x13fulfillment.conf.v1\x1a\x17validate/validate.proto\"\x83\x01\n" +
-	"\tBootstrap\x12=\n" +
-	"\x06server\x18\x01 \x01(\v2\x1b.fulfillment.conf.v1.ServerB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x06server\x127\n" +
-	"\x04data\x18\x02 \x01(\v2\x19.fulfillment.conf.v1.DataB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x04data\"\x86\x01\n" +
-	"\x06Server\x12=\n" +
-	"\x04http\x18\x01 \x01(\v2\x1f.fulfillment.conf.v1.ServerHTTPB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x04http\x12=\n" +
-	"\x04grpc\x18\x02 \x01(\v2\x1f.fulfillment.conf.v1.ServerGRPCB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x04grpc\"c\n" +
+	",service/fulfillment/internal/conf/conf.proto\x12\x13fulfillment.conf.v1\x1a\x1bbuf/validate/validate.proto\"\x7f\n" +
+	"\tBootstrap\x12;\n" +
+	"\x06server\x18\x01 \x01(\v2\x1b.fulfillment.conf.v1.ServerB\x06\xbaH\x03\xc8\x01\x01R\x06server\x125\n" +
+	"\x04data\x18\x02 \x01(\v2\x19.fulfillment.conf.v1.DataB\x06\xbaH\x03\xc8\x01\x01R\x04data\"\x82\x01\n" +
+	"\x06Server\x12;\n" +
+	"\x04http\x18\x01 \x01(\v2\x1f.fulfillment.conf.v1.ServerHTTPB\x06\xbaH\x03\xc8\x01\x01R\x04http\x12;\n" +
+	"\x04grpc\x18\x02 \x01(\v2\x1f.fulfillment.conf.v1.ServerGRPCB\x06\xbaH\x03\xc8\x01\x01R\x04grpc\"c\n" +
 	"\n" +
 	"ServerHTTP\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12!\n" +
-	"\aaddress\x18\x02 \x01(\tB\a\xfaB\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
+	"\aaddress\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
 	"\atimeout\x18\x03 \x01(\tR\atimeout\"c\n" +
 	"\n" +
 	"ServerGRPC\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12!\n" +
-	"\aaddress\x18\x02 \x01(\tB\a\xfaB\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
-	"\atimeout\x18\x03 \x01(\tR\atimeout\"K\n" +
-	"\x04Data\x12C\n" +
-	"\bdatabase\x18\x01 \x01(\v2\x1d.fulfillment.conf.v1.DatabaseB\b\xfaB\x05\x8a\x01\x02\x10\x01R\bdatabase\"\xc4\x01\n" +
+	"\aaddress\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
+	"\atimeout\x18\x03 \x01(\tR\atimeout\"I\n" +
+	"\x04Data\x12A\n" +
+	"\bdatabase\x18\x01 \x01(\v2\x1d.fulfillment.conf.v1.DatabaseB\x06\xbaH\x03\xc8\x01\x01R\bdatabase\"\xb9\x02\n" +
 	"\bDatabase\x12\x16\n" +
 	"\x06driver\x18\x01 \x01(\tR\x06driver\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\x12-\n" +
-	"\x0emax_open_conns\x18\x03 \x01(\x05B\a\xfaB\x04\x1a\x02(\x01R\fmaxOpenConns\x12-\n" +
-	"\x0emax_idle_conns\x18\x04 \x01(\x05B\a\xfaB\x04\x1a\x02(\x00R\fmaxIdleConns\x12*\n" +
-	"\x11conn_max_lifetime\x18\x05 \x01(\tR\x0fconnMaxLifetimeBEZCgithub.com/dxinli/xianke/app/service/fulfillment/internal/conf;confb\x06proto3"
+	"\x0emax_open_conns\x18\x03 \x01(\x05B\a\xbaH\x04\x1a\x02(\x01R\fmaxOpenConns\x12-\n" +
+	"\x0emax_idle_conns\x18\x04 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00R\fmaxIdleConns\x12*\n" +
+	"\x11conn_max_lifetime\x18\x05 \x01(\tR\x0fconnMaxLifetime:s\xbaHp\x1an\n" +
+	"\x14database.pool_bounds\x12*max_idle_conns 不能大于 max_open_conns\x1a*this.max_idle_conns <= this.max_open_connsBEZCgithub.com/dxinli/xianke/app/service/fulfillment/internal/conf;confb\x06proto3"
 
 var (
 	file_service_fulfillment_internal_conf_conf_proto_rawDescOnce sync.Once

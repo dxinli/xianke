@@ -7,7 +7,7 @@
 package conf
 
 import (
-	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -273,21 +273,21 @@ var File_interface_staff_internal_conf_conf_proto protoreflect.FileDescriptor
 
 const file_interface_staff_internal_conf_conf_proto_rawDesc = "" +
 	"\n" +
-	"(interface/staff/internal/conf/conf.proto\x12\rstaff.conf.v1\x1a\x17validate/validate.proto\"\x80\x01\n" +
-	"\tBootstrap\x127\n" +
-	"\x06server\x18\x01 \x01(\v2\x15.staff.conf.v1.ServerB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x06server\x12:\n" +
-	"\aclients\x18\x02 \x01(\v2\x16.staff.conf.v1.ClientsB\b\xfaB\x05\x8a\x01\x02\x10\x01R\aclients\"A\n" +
-	"\x06Server\x127\n" +
-	"\x04http\x18\x01 \x01(\v2\x19.staff.conf.v1.ServerHTTPB\b\xfaB\x05\x8a\x01\x02\x10\x01R\x04http\"c\n" +
+	"(interface/staff/internal/conf/conf.proto\x12\rstaff.conf.v1\x1a\x1bbuf/validate/validate.proto\"|\n" +
+	"\tBootstrap\x125\n" +
+	"\x06server\x18\x01 \x01(\v2\x15.staff.conf.v1.ServerB\x06\xbaH\x03\xc8\x01\x01R\x06server\x128\n" +
+	"\aclients\x18\x02 \x01(\v2\x16.staff.conf.v1.ClientsB\x06\xbaH\x03\xc8\x01\x01R\aclients\"?\n" +
+	"\x06Server\x125\n" +
+	"\x04http\x18\x01 \x01(\v2\x19.staff.conf.v1.ServerHTTPB\x06\xbaH\x03\xc8\x01\x01R\x04http\"c\n" +
 	"\n" +
 	"ServerHTTP\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12!\n" +
-	"\aaddress\x18\x02 \x01(\tB\a\xfaB\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
-	"\atimeout\x18\x03 \x01(\tR\atimeout\"Q\n" +
-	"\aClients\x12F\n" +
-	"\vfulfillment\x18\x01 \x01(\v2\x1a.staff.conf.v1.FulfillmentB\b\xfaB\x05\x8a\x01\x02\x10\x01R\vfulfillment\"2\n" +
+	"\aaddress\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
+	"\atimeout\x18\x03 \x01(\tR\atimeout\"O\n" +
+	"\aClients\x12D\n" +
+	"\vfulfillment\x18\x01 \x01(\v2\x1a.staff.conf.v1.FulfillmentB\x06\xbaH\x03\xc8\x01\x01R\vfulfillment\"2\n" +
 	"\vFulfillment\x12#\n" +
-	"\bendpoint\x18\x01 \x01(\tB\a\xfaB\x04r\x02\x10\x01R\bendpointBAZ?github.com/dxinli/xianke/app/interface/staff/internal/conf;confb\x06proto3"
+	"\bendpoint\x18\x01 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\bendpointBAZ?github.com/dxinli/xianke/app/interface/staff/internal/conf;confb\x06proto3"
 
 var (
 	file_interface_staff_internal_conf_conf_proto_rawDescOnce sync.Once

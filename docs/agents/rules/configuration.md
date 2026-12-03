@@ -4,7 +4,7 @@
 
 ## 两类配置
 
-- **启动配置**（监听地址、DSN、依赖地址、日志级别）只由 Kratos `config` 从 `configs/config.yaml` + 环境变量读一次；结构由 `internal/conf/conf.proto` 经 `buf.gen.config.yaml` 生成 `conf.pb.go`（S1 目标；当前仓库尚未落地）。proto 只描述结构，默认值留在 YAML，环境变量只覆盖密钥、地址与日志级别。环境变量经 `env.NewSource("XIANKE_")` 进入合并树，再由 YAML 的 `${KEY:default}` 占位符落入嵌套字段（`XIANKE_DATA_DATABASE_SOURCE` → 根 key `DATA_DATABASE_SOURCE`，下划线不转点）；新代码 `MUST NOT` 在 `cmd/main.go` 手写 `applyEnv` 逐字段覆盖；脚手架统一前生成的 `applyEnv` 视为过渡存量，统一时清理。试点 `staff` / `fulfillment` 已按此执行。见 `docs/adr/0042-config-distribution.md`。
+- **启动配置**（监听地址、DSN、依赖地址、日志级别）只由 Kratos `config` 从 `configs/config.yaml` + 环境变量读一次；结构由 `internal/conf/conf.proto` 经 `buf.gen.config.yaml` 生成 `conf.pb.go`，手写 `Validate()` 调 protovalidate（已试点 `staff`/`fulfillment`；其余单元仍手写 `conf.go`，模板尚未接入 `make gen`）。proto 只描述结构，默认值留在 YAML，环境变量只覆盖密钥、地址与日志级别。环境变量经 `env.NewSource("XIANKE_")` 进入合并树，再由 YAML 的 `${KEY:default}` 占位符落入嵌套字段（`XIANKE_DATA_DATABASE_SOURCE` → 根 key `DATA_DATABASE_SOURCE`，下划线不转点）；新代码 `MUST NOT` 在 `cmd/main.go` 手写 `applyEnv` 逐字段覆盖；脚手架统一前生成的 `applyEnv` 视为过渡存量，统一时清理。试点 `staff` / `fulfillment` 已按此执行。见 `docs/adr/0042-config-distribution.md`。
 - **业务配置键** `MUST NOT` 从 `configs/config.yaml` 或环境变量读取；只来自 `platform` 配置中心，进程内维护只读快照。`platform` 是唯一写入口，其他服务不得直连配置库或绕过发布写配置。见 `docs/adr/0042-config-distribution.md`。
 - 服务 `MUST NOT` 在请求链路上读配置中心；只在启动时加载、运行期按 60 秒版本比对替换快照。见 `docs/adr/0042-config-distribution.md`。
 

@@ -7,7 +7,7 @@
 package v1
 
 import (
-	_ "github.com/envoyproxy/protoc-gen-validate/validate"
+	_ "buf.build/gen/go/bufbuild/protovalidate/protocolbuffers/go/buf/validate"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
@@ -204,9 +204,9 @@ var File_staff_v1_store_proto protoreflect.FileDescriptor
 
 const file_staff_v1_store_proto_rawDesc = "" +
 	"\n" +
-	"\x14staff/v1/store.proto\x12\bstaff.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x17validate/validate.proto\"7\n" +
+	"\x14staff/v1/store.proto\x12\bstaff.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1bbuf/validate/validate.proto\"7\n" +
 	"\x0fGetStoreRequest\x12$\n" +
-	"\bstore_id\x18\x01 \x01(\tB\t\xfaB\x06r\x04\x10\x01\x18@R\astoreId\"\xa3\x02\n" +
+	"\bstore_id\x18\x01 \x01(\tB\t\xbaH\x06r\x04\x10\x01\x18@R\astoreId\"\xa3\x02\n" +
 	"\x10GetStoreResponse\x126\n" +
 	"\x05store\x18\x01 \x01(\v2 .staff.v1.GetStoreResponse.StoreR\x05store\x1a\xd6\x01\n" +
 	"\x05Store\x12\x19\n" +

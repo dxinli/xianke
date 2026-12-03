@@ -8,6 +8,7 @@ import (
 	"github.com/dxinli/xianke/app/service/trade/internal/conf"
 	"github.com/dxinli/xianke/app/service/trade/internal/service"
 
+	"github.com/dxinli/xianke/pkg/validation"
 	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
@@ -21,6 +22,9 @@ func NewHTTPServer(c *conf.ServerHTTP, svc *service.TradeService) *http.Server {
 		http.Address(c.Address),
 		http.Network(c.Network),
 		http.Timeout(timeout),
+		http.Middleware(
+			validation.Middleware(),
+		),
 	)
 	v1.RegisterTradeHTTPServer(srv, svc)
 	// /healthz 只回答「进程活着」，不查依赖：依赖不可用时的行为由降级矩阵决定

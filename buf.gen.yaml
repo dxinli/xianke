@@ -1,7 +1,16 @@
 version: v2
+# api 模块的唯一生成模板：Go / gRPC / HTTP / TS / OpenAPI。
 # 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
-# 插件版本锁在 mise.toml，`make setup` 装齐；Go/validate 用本地插件，TS 用 BSR 远端插件。
-# openapi 单独在 buf.gen.openapi.yaml：公开文档只由接入层 proto 生成，见该文件头注释。
+# 插件版本锁在 mise.toml，`make setup` 装齐；Go/OpenAPI 用本地插件，TS 用 BSR 远端插件。
+# 校验规则（buf.validate CEL）不生成代码：protovalidate-go 在运行时读 descriptor
+# 执行规则，接入点是 pkg/validation 的 Kratos 中间件（ADR-0098）。
+# 启动配置结构用另一份 buf.gen.config.yaml（app 模块）；两份模板按模块分工，
+# OpenAPI 靠插件级 `types` 裁剪，不单独开模板。
+inputs:
+  # 只取 api 模块。少了这一行，app 模块的 conf.proto 会按 `out: api` 再生成一份
+  # `api/<layer>/<svc>/internal/conf/*.pb.go` 与 TS 类型，成为没人引用的错位产物。
+  - directory: api
+# 不设 `clean: true`：`out` 指向 `api`（含 .proto 源文件），clean 会先清空输出目录。
 plugins:
   - local: protoc-gen-go
     out: api
@@ -12,8 +21,20 @@ plugins:
   - local: protoc-gen-go-http
     out: api
     opt: paths=source_relative
-  # validate 单独在 buf.gen.validate.yaml
   - remote: buf.build/bufbuild/es:v2.9.0
     out: clients/packages/types/src/gen
     opt:
       - target=ts
+  - local: protoc-gen-openapi
+    out: docs/openapi
+    strategy: all
+    # 公开文档只由接入层生成（ADR-0073、04-api API-in-01）。插件级 `types` 只裁剪
+    # 本插件看到的 descriptor，不影响 Go/TS；`.**` 递归包含该 package。
+    types:
+      - "staff.v1.**"
+      - "storefront.v1.**"
+    opt:
+      - fq_schema_naming=true
+      - default_response=false
+      - title=xianke-api
+      - version=1.0.0

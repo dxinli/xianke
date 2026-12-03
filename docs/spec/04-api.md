@@ -1,6 +1,6 @@
 # 04 API 规格
 
-> **权威**：**接口定义只以 `api/<svc>/v1/*.proto` 为准**；生成物（`*.pb.go`、`*_http.pb.go`、`*.pb.validate.go`、`docs/openapi/openapi.yaml`、错误码、`clients/packages/types`）是客户端与服务的唯一契约。本文件声明接口层的**约定与边界**，**不含端点、字段、错误码清单**——清单由 proto 与生成物承载。
+> **权威**：**接口定义只以 `api/<svc>/v1/*.proto` 为准**；生成物（`*.pb.go`、`*_http.pb.go`、`docs/openapi/openapi.yaml`、错误码、`clients/packages/types`）是客户端与服务的唯一契约。本文件声明接口层的**约定与边界**，**不含端点、字段、错误码清单**——清单由 proto 与生成物承载。
 
 > **边界**：新增/修改端点写在 proto 里，不回写本文件；只有「改变约定」才改这里。
 
@@ -16,7 +16,7 @@
 - **API-def-03** `MUST`：HTTP 映射显式声明（`google.api.http`），路径 `/v1/<resource>`，动作型 RPC 用 `:verb` 后缀（如 `/v1/orders/{order_no}:cancel`）。
 - **API-def-04** `MUST`：请求/响应消息不复用领域内部结构；字段命名与 `GLOSSARY.md` 对齐，`MUST NOT` 出现同义异名（`store_id` vs `shop_id`）。
 - **API-gen-01** `MUST`：生成物入库，CI 跑 `make gen && git diff --exit-code`；生成失败的 proto 视为未提交。
-- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分三个模板由 `kratos-kit` 依次串联——`buf.gen.yaml`（Go/gRPC/HTTP/TS）、`buf.gen.validate.yaml`（validate，跳过纯枚举文件）、`buf.gen.openapi.yaml`（只取接入层 `api/storefront`、`api/staff`，`inputs.paths` 白名单）；破坏性变更 CI 阻断（ADR-0002、ADR-0023）。启动配置的 `buf.gen.config.yaml` 属 S1 目标（ADR-0023），当前只有上述三个模板。
+- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分两个模板，每份用 `inputs` 限定输入、避免跨模块产物落错目录——`buf.gen.yaml`（只取 `api` 模块 → Go/gRPC/HTTP/TS，OpenAPI 插件用 `types` 只留 `staff.v1.**`、`storefront.v1.**`）、`buf.gen.config.yaml`（只取 `app` 模块 → 启动配置 `conf.pb.go`）；前者由 `kratos-kit` 执行，config 模板当前单独执行、尚未接入 `make gen`。校验不生成代码：proto 写 `buf.validate.field`（CEL），运行时由 protovalidate 执行（ADR-0098）。破坏性变更 CI 阻断（ADR-0002、ADR-0023）。
 - **API-gen-03** `MUST`：客户端类型只从 `clients/packages/types` 取，`MUST NOT` 各端手抄接口结构。
 
 ## 2. 错误码
@@ -57,7 +57,7 @@
 
 ## 7. 服务间与回调
 
-- **API-in-01** `MUST`：服务间只走 gRPC，服务层 `MUST NOT` 暴露 HTTP；`google.api.http` 只出现在接入层 proto，公开 openapi 只由接入层生成（`buf.gen.openapi.yaml`）。gRPC metadata 带 `caller_service`，白名单在 `platform` 声明；无用户上下文的调用只能访问内部/聚合接口，`MUST NOT` 直查单据表（ADR-0002、ADR-0073）。
+- **API-in-01** `MUST`：服务间只走 gRPC，服务层 `MUST NOT` 暴露 HTTP；`google.api.http` 只出现在接入层 proto，公开 openapi 只由接入层生成（`buf.gen.yaml` 的 OpenAPI 插件按 `types` 白名单）。gRPC metadata 带 `caller_service`，白名单在 `platform` 声明；无用户上下文的调用只能访问内部/聚合接口，`MUST NOT` 直查单据表（ADR-0002、ADR-0073）。
   - **S0 例外**：`/v1/<svc>/ping` 是骨架期占位，`07-plan.md` 的 S0 验收以它验证 proto → wire → service → sqlc → PG；它带 `google.api.http` 但不进公开文档，S1 收口时删除服务层 HTTP 注册。
 - **API-cb-01** `MUST`：第三方回调走 `/callback/<channel>`（或接入层专用的未鉴权路由），`MUST NOT` 校验用户令牌，改为验签 + 渠道 `transaction_id` 唯一索引防重，`MUST NOT` 进入 `idempotency_key` 组件；回调入口有独立限流档（ADR-0008、ADR-0028、ADR-0030）。
 

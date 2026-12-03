@@ -8,6 +8,7 @@ import (
 	"{{.Module}}/app/{{.Layer}}/{{.Name}}/internal/conf"
 	"{{.Module}}/app/{{.Layer}}/{{.Name}}/internal/service"
 
+	"{{.Module}}/pkg/validation"
 	"github.com/go-kratos/kratos/v3/transport/http"
 )
 
@@ -21,6 +22,9 @@ func NewHTTPServer(c *conf.ServerHTTP, svc *service.{{.Title}}Service) *http.Ser
 		http.Address(c.Address),
 		http.Network(c.Network),
 		http.Timeout(timeout),
+		http.Middleware(
+			validation.Middleware(),
+		),
 	)
 	v1.Register{{.Title}}HTTPServer(srv, svc)
 	// /healthz 只回答「进程活着」，不查依赖：依赖不可用时的行为由降级矩阵决定

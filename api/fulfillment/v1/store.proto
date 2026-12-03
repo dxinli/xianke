@@ -3,7 +3,7 @@ syntax = "proto3";
 package fulfillment.v1;
 
 import "google/protobuf/timestamp.proto";
-import "validate/validate.proto";
+import "buf/validate/validate.proto";
 
 option go_package = "github.com/dxinli/xianke/api/fulfillment/v1;v1";
 
@@ -21,15 +21,15 @@ service StoreService {
 message GetStoreRequest {
   // 门店 ID。调用方必须同时携带数据范围（scope），scope 外与不存在返回同一个
   // STORE_NOT_FOUND（ARCH-sec-02）。
-  string store_id = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
+  string store_id = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
 }
 
 message GetStoreResponse {
-  Store store = 1 [(validate.rules).message.required = true];
+  Store store = 1 [(buf.validate.field).required = true];
 }
 
 message Store {
-  string store_id = 1 [(validate.rules).string = {min_len: 1, max_len: 64}];
+  string store_id = 1 [(buf.validate.field).string = {min_len: 1, max_len: 64}];
   string city_id = 2;
   string name = 3;
   StoreBusinessStatus status = 4;

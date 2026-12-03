@@ -155,39 +155,9 @@ func loadProtoTarget(root, protoPath, module string) (*appTarget, error) {
 }
 
 func runBuf(root string) error {
-	if err := runCommand(root, "buf", "generate"); err != nil {
-		return err
-	}
-	if err := runValidate(root); err != nil {
-		return err
-	}
-	return runOpenAPI(root)
-}
-
-// runOpenAPI 单独跑 openapi 模板：公开文档只由接入层（storefront/staff）生成，
-// 服务层 RPC 不进公开文档（ADR-0073、04-api API-in-01）。模板用 inputs.paths
-// 白名单限定，不能把 openapi 插件放回 buf.gen.yaml——那会扫全部 proto。
-func runOpenAPI(root string) error {
-	return runCommand(root, "buf", "generate", "--template", "buf.gen.openapi.yaml")
-}
-
-// runValidate 单独跑 validate 模板。protoc-gen-validate 按文件生成，
-// 纯枚举的 error_reason.proto 会被它产出一个只有 import 防护的空桩，
-// 所以在模板级把这类文件从 validate 的输入里排除（ADR-0094）。
-func runValidate(root string) error {
-	args := []string{"generate", "--template", "buf.gen.validate.yaml"}
-	protos, err := filepath.Glob(filepath.Join(root, "api", "*", "v1", "error_reason.proto"))
-	if err != nil {
-		return err
-	}
-	for _, p := range protos {
-		rel, err := filepath.Rel(root, p)
-		if err != nil {
-			return err
-		}
-		args = append(args, "--exclude-path", filepath.ToSlash(rel))
-	}
-	return runCommand(root, "buf", args...)
+	// 一轮 buf generate 覆盖 Go/gRPC/HTTP/TS/OpenAPI；校验规则由 protovalidate
+	// 在运行时执行，不再有独立 validate 模板（ADR-0098）。
+	return runCommand(root, "buf", "generate")
 }
 
 func runCommand(dir, name string, args ...string) error {
