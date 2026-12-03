@@ -51,24 +51,32 @@ func (r *storeRepo) close() error {
 	return r.conn.Close()
 }
 
-// GetStore 调 fulfillment 查询门店；scope 通过 metadata 下推（ADR-0027）。
+// GetStore 调 fulfillment 查询门店；scope 经 withScope 下推（ADR-0027）。
 //
 // 下游错误用 errors.FromError 还原成 Kratos 错误，reason/code/message 不改写
 // （API-err-05）；本层不新增业务错误。
 func (r *storeRepo) GetStore(ctx context.Context, sc scope.Scope, storeID string) (*biz.Store, error) {
-	raw, err := sc.Marshal()
+	ctx, err := withScope(ctx, sc)
 	if err != nil {
-		return nil, biz.ErrScopeEncode.WithCause(err)
+		return nil, err
 	}
-	ctx = metadata.AppendToOutgoingContext(ctx,
-		"x-scope", raw,
-		"x-caller-service", "staff",
-	)
 	resp, err := r.client.GetStore(ctx, &v1.GetStoreRequest{StoreId: storeID})
 	if err != nil {
 		return nil, errors.FromError(err)
 	}
 	return toBizStore(resp.GetStore()), nil
+}
+
+// withScope 把 scope 编码进出站 metadata；编解码与头名是 data 的出站细节。
+func withScope(ctx context.Context, sc scope.Scope) (context.Context, error) {
+	raw, err := sc.Marshal()
+	if err != nil {
+		return nil, biz.ErrScopeEncode.WithCause(err)
+	}
+	return metadata.AppendToOutgoingContext(ctx,
+		"x-scope", raw,
+		"x-caller-service", "staff",
+	), nil
 }
 
 // toBizStore 把下游契约映射成 staff 的 biz 视图。
