@@ -1,0 +1,16 @@
+{
+  "name": "@xianke/types",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "由 api/<svc>/v1/*.proto 生成的 TypeScript 类型与描述符；不要手改 src/gen。",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.9.0"
+  },
+  "devDependencies": {
+    "@bufbuild/protoc-gen-es": "2.9.0"
+  }
+}

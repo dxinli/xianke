@@ -1,5 +1,7 @@
-# 工具链版本唯一事实源：生成器与 golangci-lint 全部锁在这里。
+# 工具链版本唯一事实源：Go 侧生成器与 golangci-lint 锁在这里。
 # Go 本身不在这里——版本由 go.mod 的 toolchain 行决定，`make setup` 会校验两者一致。
+# Node/pnpm 也不在这里（和 Go 一样本机安装）；TS 生成器 protoc-gen-es 版本锁在
+# clients/packages/types/package.json，依赖锁在 pnpm-lock.yaml。
 #
 # 为什么用 go: 后端而不是 aqua/ubi：只依赖 Go module proxy，不需要访问 github.com
 # 下载预编译二进制；mise 缓存已装版本，重复 `mise install` 是幂等的毫秒级操作。

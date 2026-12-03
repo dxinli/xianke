@@ -1,4 +1,5 @@
-# 工具链安装/校验。版本唯一事实源仍是 mise.toml（工具）与 go.mod（Go），
+# 工具链安装/校验。版本唯一事实源：mise.toml（Go 侧工具）、go.mod（Go）、
+# clients/packages/types/package.json + pnpm-lock.yaml（Node/pnpm 与 protoc-gen-es）。
 # 这里只放「怎么装、怎么验证、怎么在规则里依赖某个命令」。
 .PHONY: tools tools.install tools.verify tools.install.% tools.verify.%
 

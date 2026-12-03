@@ -1,9 +1,10 @@
 version: v2
 # api 模块的唯一生成模板：Go / gRPC / HTTP / TS / OpenAPI。
 # 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
-# 插件版本锁在 mise.toml，`make setup` 装齐；Go/OpenAPI 用本地插件，TS 用 BSR 远端插件。
-# 校验规则（buf.validate CEL）不生成代码：protovalidate-go 在运行时读 descriptor
-# 执行规则，接入点是 pkg/validation 的 Kratos 中间件（ADR-0098）。
+# Go/OpenAPI 插件版本锁在 mise.toml；TS 插件 protoc-gen-es 由 pnpm 装在
+# clients/packages/types/node_modules，版本锁在该包 package.json（Node/pnpm 不走 mise）。
+# `make setup` 会 pnpm install 并校验插件版本。校验规则（buf.validate CEL）不生成代码：
+# protovalidate-go 在运行时读 descriptor 执行规则，接入点是 pkg/validation 的 Kratos 中间件（ADR-0098）。
 # 启动配置结构用另一份 buf.gen.config.yaml（app 模块）；两份模板按模块分工，
 # OpenAPI 靠插件级 `types` 裁剪，不单独开模板。
 inputs:
@@ -21,8 +22,11 @@ plugins:
   - local: protoc-gen-go-http
     out: api
     opt: paths=source_relative
-  - remote: buf.build/bufbuild/es:v2.9.0
+  - local: protoc-gen-es
     out: clients/packages/types/src/gen
+    # TS 的依赖用相对路径引用（如 ../../google/api/annotations_pb），不像 Go 走 module
+    # 包路径；不加 include_imports 时依赖文件不会生成，生成代码会 import 到不存在的文件。
+    include_imports: true
     opt:
       - target=ts
   - local: protoc-gen-openapi

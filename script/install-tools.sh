@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
 # 安装/校验本地工具链。版本唯一事实源：
-#   - 生成器与 golangci-lint：mise.toml（mise 负责安装，二进制缓存在 mise 数据目录）
+#   - Go 生成器与 golangci-lint：mise.toml（mise 负责安装，二进制缓存在 mise 数据目录）
 #   - Go：go.mod 的 toolchain 行（不由 mise 管理；这里只校验实际选中的版本）
+#   - Node / pnpm：本机安装，不纳入 mise（和 Go 一样）；Node 版本见
+#     clients/packages/types/package.json 的 engines，pnpm 依赖见 pnpm-lock.yaml
+#   - TS 生成器 protoc-gen-es：clients/packages/types 的 devDependency，由 pnpm 安装
 #
 # 用法：
-#   bash script/install-tools.sh          # 装 mise（缺失时）+ mise.toml 里全部工具
+#   bash script/install-tools.sh          # 装 mise（缺失时）+ mise.toml 工具 + pnpm install
 #   bash script/install-tools.sh --check  # 只校验，不安装；缺任何一项非零退出
 #
 # 为什么要有这个脚本：工具链必须是「一条可重放的命令」，版本不能只活在 shell 历史里。
@@ -49,6 +52,37 @@ ensure_mise() {
     || die "mise 装完仍不在 PATH；把 ~/.local/bin 加进 PATH 后重试"
 }
 
+# Node/pnpm 与 Go 一样由本机提供，不进 mise。这里只校验可用性与最低版本；
+# 依赖版本由 pnpm-lock.yaml 锁定，protoc-gen-es 版本由 types/package.json 锁定。
+check_node() {
+  command -v node >/dev/null 2>&1 \
+    || die "未找到 node；Node 不通过 mise 管理，请本机安装 Node >=24"
+  command -v pnpm >/dev/null 2>&1 \
+    || die "未找到 pnpm；pnpm 不通过 mise 管理，请本机安装（依赖见 clients/packages/types/pnpm-lock.yaml）"
+  local major
+  major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)"
+  [ -n "$major" ] && [ "$major" -ge 24 ] \
+    || die "Node 版本过低：需要 >=24，当前 $(node -v 2>/dev/null || echo 未知)；Node 不通过 mise 管理"
+  printf 'ok      node %s / pnpm %s（本地安装，不走 mise）\n' "$(node -v)" "$(pnpm -v)"
+}
+
+# 校验 pnpm 已把 protoc-gen-es 装进 types 包，且版本与 package.json 声明一致。
+check_js_tool() {
+  local bin want got
+  bin="$ROOT/clients/packages/types/node_modules/.bin/protoc-gen-es"
+  want="$(node -e 'const fs=require("fs");const p=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));process.stdout.write(p.devDependencies["@bufbuild/protoc-gen-es"])' "$ROOT/clients/packages/types/package.json")"
+  [ -x "$bin" ] || return 1
+  got="$("$bin" --version 2>/dev/null | awk '{print $2}' | sed 's/^v//')"
+  [ "$got" = "$want" ] || return 1
+  printf 'ok      protoc-gen-es %s（types/package.json）\n' "$got"
+}
+
+# pnpm 是 Node 侧唯一的安装入口；Node/pnpm 本身不装，只装仓库声明的依赖。
+install_js() {
+  echo "安装 clients/packages/types 的 Node 依赖（pnpm install）..."
+  (cd "$ROOT/clients/packages/types" && pnpm install --frozen-lockfile)
+}
+
 # mise.toml 是工具清单的唯一事实源：脚本不抄工具名，也不解析 `mise ls` 的表格列。
 # `--missing` 由 mise 自己判断「配置请求的版本没装」；输出为空 = 齐，非空 = 缺。
 # 它同时覆盖「装了但版本不对」：pin 的版本没装也会列出来（pin 别的版本不算已装）。
@@ -58,6 +92,7 @@ missing_tools() {
 
 check_all() {
   check_go
+  check_node
   local missing
   if ! missing="$(missing_tools)"; then
     printf '读取 mise.toml 失败（mise ls --missing 出错）\n' >&2
@@ -68,20 +103,26 @@ check_all() {
     return 1
   fi
   printf 'ok      mise.toml 的工具全部已安装\n'
+  if ! check_js_tool; then
+    printf 'TS 生成器缺失或版本不一致：跑 make setup（会执行 pnpm install）\n' >&2
+    return 1
+  fi
   return 0
 }
 
 if [ "$CHECK" = 1 ]; then
   ensure_mise
-  check_all || die "工具链与 mise.toml 不一致；跑 make setup 修复"
-  echo "工具链 OK（工具与 mise.toml 一致，Go 与 go.mod 一致）"
+  check_all || die "工具链与 mise.toml / types/package.json 不一致；跑 make setup 修复"
+  echo "工具链 OK（mise 与 mise.toml 一致，Go 与 go.mod 一致，protoc-gen-es 与 types/package.json 一致）"
   exit 0
 fi
 
 check_go
+check_node
 ensure_mise
 echo "安装 mise.toml 里的工具（已装则跳过）..."
 mise install
 mise ls --current --no-global
+install_js
 check_all || die "安装后仍不一致，见上面的 MISSING"
 echo "工具链 OK"

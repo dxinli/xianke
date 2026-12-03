@@ -27,7 +27,7 @@ export USAGE_OPTIONS
 .PHONY: all
 all: tidy gen format lint test docs-check build
 
-## setup: Install mise (if missing) and every tool pinned in mise.toml; Go must be on PATH.
+## setup: Install mise tools + pnpm deps; Go/Node/pnpm must be on PATH (not managed by mise).
 .PHONY: setup
 setup:
 	@$(MAKE) tools.install

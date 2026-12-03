@@ -72,7 +72,7 @@
 - 三层测试：`biz` 纯单元（状态机全 `(from,to)`、`Price`、分摊、守卫，表驱动）；`data` 集成**连真 PG**（compose 起 `postgres:17`，`make test-it`，每包独立测试库、先跑 goose 迁移）；端到端只留 staging 冒烟（核心链路约 10 条），不进 PR 门禁。见 `docs/adr/0035-testing-and-ci-gates.md`。
 - 集成测试每用例在事务内执行并回滚；需要真并发时序的用例（超卖、状态竞争、券预占）单独起库串行跑，不靠事务隔离糊。
 - 性能门禁用 k6 打 staging 单机：试算 / 下单 / 支付回调三条链路，口径为「峰值 QPS ×1.2 下 P99 达标」（300ms / 500ms / 1s）；结果记入 `docs/runbook.md` OP-scale，作为单机扛峰值的证据。
-- **工具链版本唯一事实源**：Go 在 `go.mod` 的 `toolchain` 行，生成器与 golangci-lint 在 `mise.toml`。本地 `make setup` 装 mise 与全部工具（已装则跳过），`make toolchain` 只校验；Go 不由 mise 管理，`make setup` 会校验实际选中的 toolchain 与 go.mod 一致。CI 用 `jdx/mise-action` 读同一份 `mise.toml` 并缓存 mise 数据目录，禁止在 YAML 或文档里另写版本号。
+- **工具链版本唯一事实源**：Go 在 `go.mod` 的 `toolchain` 行，Go 生成器与 golangci-lint 在 `mise.toml`；Node/pnpm **不纳入 mise**，和 Go 一样本机安装，Node 版本见 `clients/packages/types/package.json` 的 `engines`，pnpm 依赖锁在 `clients/packages/types/pnpm-lock.yaml`，TS 生成器 `protoc-gen-es` 的版本也由该 `package.json` 锁定。本地 `make setup` 装 mise 与全部工具（已装则跳过）、执行 `pnpm install` 并校验 `protoc-gen-es` 版本，`make toolchain` 只校验；Go/Node/pnpm 不由 mise 管理，`make setup` 会校验实际选中的 Go toolchain 与 go.mod 一致。CI 用 `jdx/mise-action` 读同一份 `mise.toml` 并缓存 mise 数据目录，Node/pnpm 由 CI 基础镜像或独立步骤提供，禁止在 YAML 或文档里另写版本号。
 - CI 八项门禁（按改动路径过滤）：`go build ./...` + `go vet`；`golangci-lint`；`go test ./... -race`；`make gen && git diff --exit-code`；`buf breaking --against '.git#branch=main'`；镜像构建 + `docker compose config`；前端 `typecheck` + `lint`；**`make docs-check`**（`bash script/docs-check.sh`：ADR 编号/索引/引用/stub/退役术语，见 `docs/agents/domain.md`）。
 
 ## 观测栈

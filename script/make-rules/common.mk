@@ -32,6 +32,9 @@ MISE ?= $(shell command -v mise 2>/dev/null || { [ -x "$(HOME)/.local/bin/mise" 
 ifneq ($(MISE),)
 export PATH := $(shell $(MISE) env --paths 2>/dev/null | paste -sd: -):$(PATH)
 endif
+# TS 生成器 protoc-gen-es 由 pnpm 装在 types 包内；Node/pnpm 不走 mise，
+# 但 buf generate 需要它和 Go 插件一样在 PATH 上。
+export PATH := $(ROOT_DIR)/clients/packages/types/node_modules/.bin:$(PATH)
 export GOPROXY ?= https://goproxy.cn,direct
 
 ifndef V
