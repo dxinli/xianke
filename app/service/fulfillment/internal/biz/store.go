@@ -2,6 +2,7 @@ package biz
 
 import (
 	"context"
+	stderrors "errors"
 	"time"
 
 	v1 "github.com/dxinli/xianke/api/fulfillment/v1"
@@ -75,8 +76,7 @@ func (uc *StoreUsecase) GetStore(ctx context.Context, sc scope.Scope, storeID st
 		if errors.Is(err, ErrStoreNotFound) {
 			return nil, err
 		}
-		var ke *errors.Error
-		if errors.As(err, &ke) {
+		if _, ok := stderrors.AsType[*errors.Error](err); ok {
 			return nil, err
 		}
 		return nil, ErrStoreQueryFailed.WithCause(err)

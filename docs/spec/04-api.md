@@ -26,7 +26,7 @@
 - **API-err-03** `MUST`：enum 值只增不改名、不复用编号；废弃值保留并注释 `deprecated`（ADR-0094）。
 - **API-err-04** `MUST`：分类——业务规则拒绝用 `ErrorReason` + 对应 helper；数据范围/归属失败用该服务的 `*_NOT_FOUND`（404，不泄露存在性）；缺权限点用 `Forbidden`（403），未认证用 `Unauthorized`（401）；参数校验由 validate 中间件产出 `400 VALIDATOR`；限流用 `TooManyRequests`（429）；内部/未预期用 `InternalServer`（500）+ `WithCause`；依赖不可用/超时用 `ServiceUnavailable`/`GatewayTimeout`（503/504）+ `WithCause`（ADR-0094）。
 - **API-err-05** `MUST`：接入层原样透传下游的 `reason`/`code`/`message`，`MUST NOT` 翻译、改写或归一；只有 BFF 自己做出的拒绝才用 `staff` 的 `ErrorReason`（ADR-0094）。下游传输失败保持框架给出的 503/504 + 空 reason。
-- **API-err-06** `MUST`：错误按层收敛——`biz` 定义并返回对外错误，业务拒绝用 `ErrorReason`，仓储/client 的未预期错误用 helper + `WithCause` 稳定；`data` 只把已知基础设施错误翻译成 biz 错误或原样上抛，`MUST NOT` 发明业务 reason；`service` 只做协议转换并原样返回错误，不再分类；参数校验、鉴权、限流由接入层中间件处理。错误按源文件定义守卫（`var ErrX = errors.Xxx(...)`），同一语义不在文件内散落为多处直接调用；公开契约用 Kratos `errors.Is/As`，普通根因用标准库 `errors.Is/As`，同文件同时 import 时标准库别名 `stderrors`（ADR-0094）。
+- **API-err-06** `MUST`：错误按层收敛——`biz` 定义并返回对外错误，业务拒绝用 `ErrorReason`，仓储/client 的未预期错误用 helper + `WithCause` 稳定；`data` 只把已知基础设施错误翻译成 biz 错误或原样上抛，`MUST NOT` 发明业务 reason；`service` 只做协议转换并原样返回错误，不再分类；参数校验、鉴权、限流由接入层中间件处理。错误按源文件定义守卫（`var ErrX = errors.Xxx(...)`），同一语义不在文件内散落为多处直接调用；公开契约用 Kratos `errors.Is`；目标类型编译期已知时用 `stderrors.AsType[T](err)` 提取错误（Kratos errors 未代理 `AsType`，不用 `errors.As` + 预声明变量）；普通根因用标准库 `errors.Is/As`，同文件同时 import 时标准库别名 `stderrors`（ADR-0094）。
 
 ## 3. 鉴权与请求头
 

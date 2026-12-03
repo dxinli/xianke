@@ -18,7 +18,7 @@ Kratos v3 的错误模型是 `code` + `reason` + `message` + `metadata`：`*Erro
    - 客户端会按它分支的业务拒绝：登记在每服务 `error_reason.proto` 的 `ErrorReason` enum，调用点用 `v1.ErrorReason_X.String()`；enum 由 `protoc-gen-go` 生成，值只增不改名、不复用编号，废弃值保留并注释 `deprecated`。
    - 参数、鉴权、限流、内部、依赖不可用等传输类错误：可以是不进 enum 的稳定 reason 字面量，放在文件内错误守卫里，不要求生成。
 3. **错误守卫跟着源文件走**：每个返回错误的源文件在本文件顶部定义自己的守卫（`var ErrX = errors.Xxx(...)`），文件内多处错误返回引用守卫，不在同一文件里把同一语义的错误散落成多处直接 helper 调用。守卫的 reason 可以是 enum 值或稳定字面量。启动配置/装配错误直接 `fmt.Errorf` 返回并终止进程，不参与跨层 `errors.Is`，不强制套守卫。
-4. **判断错误**：公开契约用 Kratos `errors.Is/As/Code/Reason`；普通 Go 根因（`pgx.ErrNoRows`、`context`、外部库 sentinel）用标准库 `errors.Is/As`。同一文件同时 import 两者时，Kratos errors 保持包名 `errors`，标准库取别名 `stderrors`。
+4. **判断错误**：公开契约用 Kratos `errors.Is/Code/Reason`；目标类型在编译期已知时用标准库 `errors.AsType` 提取错误（Kratos errors 包未代理 `AsType`，写 `stderrors.AsType[T](err)`），不用 `errors.As` + 预声明变量；普通 Go 根因（`pgx.ErrNoRows`、`context`、外部库 sentinel）用标准库 `errors.Is/As`。同一文件同时 import 两者时，Kratos errors 保持包名 `errors`，标准库取别名 `stderrors`。
 5. **分类与 HTTP 码**：
    - 业务规则拒绝 → `ErrorReason` + 对应 helper。
    - 数据范围/归属失败 → 该服务的 `*_NOT_FOUND`（404），不返回 403、不泄露存在性；`403` 只表示角色缺少权限点，服务端另记 `authz_denied` 审计与计数（SEC-authz-04）。
