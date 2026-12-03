@@ -12,10 +12,10 @@ export const file_fulfillment_v1_error_reason: GenFile = /*@__PURE__*/
   fileDesc("CiFmdWxmaWxsbWVudC92MS9lcnJvcl9yZWFzb24ucHJvdG8SDmZ1bGZpbGxtZW50LnYxKlMKC0Vycm9yUmVhc29uEhsKF0ZVTEZJTExNRU5UX1VOU1BFQ0lGSUVEEAASEwoPU1RPUkVfTk9UX0ZPVU5EEAESEgoOU1RPUkVfTk9UX09QRU4QAkIwWi5naXRodWIuY29tL2R4aW5saS94aWFua2UvYXBpL2Z1bGZpbGxtZW50L3YxO3YxYgZwcm90bzM");
 
 /**
- * ErrorReason 是 fulfillment 的业务拒绝原因（docs/spec/04-api.md API-err-01..05）。
+ * ErrorReason 是客户端会按它分支的 fulfillment 业务拒绝原因（docs/spec/04-api.md API-err-01..06）。
  *
  * reason 是跨服务稳定契约：接入层原样透传，客户端按 reason + HTTP code 分支；
- * 参数、鉴权、限流、内部错误不要加进来（用传输层 helper）。
+ * 参数、鉴权、限流、内部等传输类 reason 用文件内错误守卫的稳定字面量，不必登记在此。
  * 值只增不改名、编号不复用（ADR-0094）。
  *
  * @generated from enum fulfillment.v1.ErrorReason

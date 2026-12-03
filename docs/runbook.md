@@ -28,7 +28,7 @@
 | WMS 仓储 | `dep.wms.enabled` | 退入库人工登记、调拨不启用 | 人工登记兜底 | 无错误 | 否（P1） |
 | 第三方运力平台 | `dispatch.carrier.enabled` | 纯自营运力，缩减时段容量 | 切回自有运力，不承诺超时 | 无错误，展示口径变化 | 否（P1） |
 
-> 表中大写码（如 `PAY_CHANNEL_UNAVAILABLE`）是对外 `reason`，需在对应服务的 `api/<svc>/v1/error_reason.proto` 登记；错误文案随 `message` 发布，只有非错误 UI 提示才走文案键（ADR-0094）。
+> 表中大写码（如 `PAY_CHANNEL_UNAVAILABLE`）是客户端会分支的业务 `reason`，需在对应服务的 `api/<svc>/v1/error_reason.proto` 登记；传输/内部错误可用文件内错误守卫的稳定 reason，不必登记。错误文案随 `message` 发布，只有非错误 UI 提示才走文案键（ADR-0094）。
 
 ### 1.2 内部依赖
 

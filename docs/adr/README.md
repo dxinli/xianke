@@ -103,7 +103,7 @@
 | [0091](./0091-free-shipping-threshold.md) | 已并入 ADR-0072（编号保留以维持引用） |
 | [0092](./0092-invoice-p1-seam.md) | 发票首发只留 invoice_request 结构 + 双端同文案键；可开票金额=订单实付 |
 | [0093](./0093-delivery-slicing-and-sequence.md) | 五切片垂直薄片：S1 最小交易闭环→S2 资金异常→S3 会员增长→S4 多城外卖→S5 长尾；数据先于交易，每片四项 DoD |
-| [0094](./0094-error-model-kratos-v3-official.md) | 错误模型回 Kratos v3：每服务朴素 ErrorReason enum + 调用点 helper；reason=业务身份、code=HTTP 状态、message=文案；删生成器/选项/vendor/数字码/message_key |
+| [0094](./0094-error-model-kratos-v3-official.md) | 错误模型回 Kratos v3：公开错误用 Kratos errors、根因用标准库；客户端分支的业务 reason 进 error_reason enum（不强制全部），文件内守卫；接入层透传不归一；无 reason CI 守卫 |
 | [0095](./0095-data-naming-and-lifecycle-conventions.md) | 表名单数、保留字加服务前缀、主键 IDENTITY；跨服务存不可变 ID；不软删；主库不设只读报表角色；比率 numeric(6,4) |
 | [0096](./0096-inbound-timeout-and-retry.md) | 入站超时 3s/10s、同幂等键最多 2 次；可重试 = 429/5xx + Retry-After，带 reason 的 4xx 不可重试；与出站 ADR-0028 分开 |
 | [0097](./0097-structured-config-tables.md) | 配置两类形态：标量键沿用五类；多行/多维规则落服务侧结构化表，配置中心只存版本指针；禁自由 JSON |

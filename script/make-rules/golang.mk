@@ -37,8 +37,6 @@ go.test.cover:
 	@$(GO) tool cover -func=$(OUTPUT_DIR)/coverage.out | tail -1
 
 go.lint: toolchain boundary.check
-	@echo "===========> error reason check"
-	@bash script/error-reason-check.sh
 	@echo "===========> golangci-lint"
 	@golangci-lint run ./...
 

@@ -54,7 +54,7 @@
 服务：`platform` 骨架（账号/角色/权限点/配置中心/字典/审计/审批）→ `fulfillment`（门店、营业状态、时段模板、设备绑定）→ `catalog`（SPU/SKU、门店可售、价格与 `price_version`、运费规则）→ `trade`（`Price`、`preview_token`、下单、`payment` 沙箱、订单三维状态机、库存条件更新、`slot_capacity` 预占）→ `fulfillment`（拣货任务、核销码）→ `接入层`（`storefront` 下单链路 + `staff` 最小三域）。
 后台三域：配置与权限（含 CSV 导入）、订单处理（只读 + 动作按钮）、门店作业监控。
 
-错误码：S1 为 `platform`/`fulfillment`/`catalog`/`trade`/`storefront` 各建 `api/<svc>/v1/error_reason.proto`（`fulfillment` 已有）；`member` 随 S3；共享 reason 靠透传，不复制（ADR-0094）。
+错误码：S1 为 `platform`/`fulfillment`/`catalog`/`trade`/`storefront` 在出现客户端要分支的业务 reason 时建 `api/<svc>/v1/error_reason.proto`（`fulfillment` 已有）；`member` 随 S3；共享 reason 靠透传，不复制；传输/内部 reason 用文件内错误守卫（ADR-0094）。
 端：小程序（登录/实名/浏览/加购最小集/下单/支付/订单列表/核销码）、门店 Android（登录/待拣/拣货/核销/打印小票）。
 验收：staging 跑通「导入门店与商品 → 开城 → 预览 → 下单 → 沙箱支付 → 拣货 → 核销」，订单终态可见，库存与账本对得上。
 已知取舍：退款走渠道后台人工（S2 补），配送只做「自提 + 门店自送」（S4 接骑手）。

@@ -1,9 +1,10 @@
+package server
+
 // authz.go 是接入层的权限中间件：按传输 operation 查权限点表，service 不判权限。
 //
 // 为什么在这里：权限点是**接口契约**（proto 注释 perm:），执行属于入站传输的横切
 // 关注点；散落在每个 service 方法里会漏、会重复、会和业务判断混在一起。
 // 漏声明默认拒绝：operation 不在表里直接 403。
-package server
 
 import (
 	"context"
@@ -12,13 +13,26 @@ import (
 
 	v1 "github.com/dxinli/xianke/api/staff/v1"
 
-	kerrors "github.com/go-kratos/kratos/v3/errors"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/go-kratos/kratos/v3/middleware"
 	"github.com/go-kratos/kratos/v3/transport"
 )
 
 // reasonPermissionDenied 缺权限点/漏声明时对外统一的 reason（staff 自产）。
 var reasonPermissionDenied = v1.ErrorReason_PERMISSION_DENIED.String()
+
+// 权限中间件的拒绝错误集中在文件顶部；动态权限名走 errMissingPermission。
+var (
+	// ErrMissingAuthContext 表示请求没有可用的鉴权上下文。
+	ErrMissingAuthContext = errors.Forbidden(reasonPermissionDenied, "缺少鉴权上下文")
+	// ErrUndeclaredPermission 表示 operation 未登记权限点，按默认拒绝处理。
+	ErrUndeclaredPermission = errors.Forbidden(reasonPermissionDenied, "接口未声明权限点，默认拒绝")
+)
+
+// errMissingPermission 构造「缺少某个具体权限点」的拒绝错误。
+func errMissingPermission(perm string) error {
+	return errors.Forbidden(reasonPermissionDenied, "缺少 "+perm+" 权限")
+}
 
 // operationPermissions 登记每个对外 RPC 的权限点；键是生成的 operation 常量值。
 //
@@ -40,7 +54,7 @@ func authzMiddleware() middleware.Middleware {
 		return func(ctx context.Context, req any) (any, error) {
 			tr, ok := transport.FromServerContext(ctx)
 			if !ok {
-				return nil, kerrors.Forbidden(reasonPermissionDenied, "缺少鉴权上下文")
+				return nil, ErrMissingAuthContext
 			}
 			op := tr.Operation()
 			if op == "" && isLivenessProbe(tr) {
@@ -48,13 +62,13 @@ func authzMiddleware() middleware.Middleware {
 			}
 			perm, declared := operationPermissions[op]
 			if !declared {
-				return nil, kerrors.Forbidden(reasonPermissionDenied, "接口未声明权限点，默认拒绝")
+				return nil, ErrUndeclaredPermission
 			}
 			if perm == "public" {
 				return next(ctx, req)
 			}
 			if !hasPerm(ctx, perm) {
-				return nil, kerrors.Forbidden(reasonPermissionDenied, "缺少 "+perm+" 权限")
+				return nil, errMissingPermission(perm)
 			}
 			return next(ctx, req)
 		}

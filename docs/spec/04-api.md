@@ -21,12 +21,12 @@
 
 ## 2. 错误码
 
-- **API-err-01** `MUST`：错误码是每服务 `api/<svc>/v1/error_reason.proto` 里的 `ErrorReason` enum，由 `protoc-gen-go` 生成 Go 常量；调用点用 `errors.NotFound(v1.ErrorReason_X.String(), "文案")` 构造，`MUST NOT` 手写 reason 字符串或裸 `errors.New` 作为对外错误（ADR-0094）。枚举保持朴素 enum 即可，**不需要** `protoc-gen-go-errors`：Kratos v3 官方模板同样不配该插件（[errors 文档](https://go-kratos.dev/zh-cn/docs/component/errors/)）。
-- **API-err-02** `MUST`：`reason` 是唯一业务身份（客户端按它分支），`code` 是 HTTP 状态（由错误构造函数决定），`message` 是用户可见文案（随服务发布）；`MUST NOT` 引入数字业务码或 `message_key`（ADR-0094）。
+- **API-err-01** `MUST`：对外错误用 Kratos `errors` helper（`NotFound`/`BadRequest`/`Forbidden`/`Unauthorized`/`TooManyRequests`/`InternalServer`/`ServiceUnavailable`/`GatewayTimeout`）。客户端会分支的业务 reason 登记在 `api/<svc>/v1/error_reason.proto` 的 `ErrorReason` enum，由 `protoc-gen-go` 生成，调用点用 `.String()`；参数/鉴权/限流/内部等传输 reason 可以是文件内错误守卫的稳定字面量，不要求进 enum。`MUST NOT` 把裸 `errors.New`/`fmt.Errorf` 作为对外错误（ADR-0094）。枚举保持朴素 enum 即可，**不需要** `protoc-gen-go-errors`：Kratos v3 官方模板同样不配该插件（[errors 文档](https://go-kratos.dev/zh-cn/docs/component/errors/)）。
+- **API-err-02** `MUST`：`reason` 是客户端分支的稳定身份，`code` 是 HTTP 状态，`message` 是用户可见中文文案（随服务发布）；`MUST NOT` 引入数字业务码或 `message_key`（ADR-0094）。传输失败（没有下游 `ErrorInfo`）的 `reason` 允许为空，客户端按 `code` 判断可重试性。
 - **API-err-03** `MUST`：enum 值只增不改名、不复用编号；废弃值保留并注释 `deprecated`（ADR-0094）。
-- **API-err-04** `MUST`：参数、鉴权、限流与内部错误用传输层 helper（`InvalidArgument`/`Unauthenticated`/`PermissionDenied`/`TooManyRequests`/`InternalServer`），只有业务规则拒绝进 `ErrorReason`，两者不混（ADR-0094）。
-- **API-err-05** `MUST`：接入层原样透传下游的 `reason`/`code`/`message`，`MUST NOT` 翻译或改写；只有 BFF 自己做出的业务拒绝才用 `staff` 的 `ErrorReason`（ADR-0094）。
-- **API-err-06** `MUST`：错误按层收敛——`biz` 定义业务拒绝（`ErrorReason`），并把仓储/client 的未预期错误稳定成 helper 错误（`WithCause` 保留根因）；`data` 只把基础设施错误翻译成 biz 错误或原样上抛，`MUST NOT` 发明 reason；`service` 只做协议转换并原样返回错误，不再分类；传输中间件用 helper 处理参数校验、鉴权、限流（ADR-0094）。
+- **API-err-04** `MUST`：分类——业务规则拒绝用 `ErrorReason` + 对应 helper；数据范围/归属失败用该服务的 `*_NOT_FOUND`（404，不泄露存在性）；缺权限点用 `Forbidden`（403），未认证用 `Unauthorized`（401）；参数校验由 validate 中间件产出 `400 VALIDATOR`；限流用 `TooManyRequests`（429）；内部/未预期用 `InternalServer`（500）+ `WithCause`；依赖不可用/超时用 `ServiceUnavailable`/`GatewayTimeout`（503/504）+ `WithCause`（ADR-0094）。
+- **API-err-05** `MUST`：接入层原样透传下游的 `reason`/`code`/`message`，`MUST NOT` 翻译、改写或归一；只有 BFF 自己做出的拒绝才用 `staff` 的 `ErrorReason`（ADR-0094）。下游传输失败保持框架给出的 503/504 + 空 reason。
+- **API-err-06** `MUST`：错误按层收敛——`biz` 定义并返回对外错误，业务拒绝用 `ErrorReason`，仓储/client 的未预期错误用 helper + `WithCause` 稳定；`data` 只把已知基础设施错误翻译成 biz 错误或原样上抛，`MUST NOT` 发明业务 reason；`service` 只做协议转换并原样返回错误，不再分类；参数校验、鉴权、限流由接入层中间件处理。错误按源文件定义守卫（`var ErrX = errors.Xxx(...)`），同一语义不在文件内散落为多处直接调用；公开契约用 Kratos `errors.Is/As`，普通根因用标准库 `errors.Is/As`，同文件同时 import 时标准库别名 `stderrors`（ADR-0094）。
 
 ## 3. 鉴权与请求头
 

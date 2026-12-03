@@ -3,13 +3,19 @@ package server
 import (
 	"context"
 
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/go-kratos/kratos/v3/middleware"
 
 	"github.com/dxinli/xianke/pkg/scope"
 
-	kerrors "github.com/go-kratos/kratos/v3/errors"
 	"google.golang.org/grpc/metadata"
 )
+
+// reasonInvalidArgument 是传输层参数错误的固定 reason（ADR-0094）。
+const reasonInvalidArgument = "INVALID_ARGUMENT"
+
+// ErrInvalidScope 是 X-Scope 解析失败时的对外错误；根因留在 cause。
+var ErrInvalidScope = errors.BadRequest(reasonInvalidArgument, "x-scope 不是合法 JSON")
 
 // scopeMiddleware 把 gRPC metadata 里的 X-Scope 解进 ctx。
 //
@@ -29,12 +35,9 @@ func scopeMiddleware() middleware.Middleware {
 			}
 			sc, err := scope.Unmarshal(vals[0])
 			if err != nil {
-				return nil, kerrors.BadRequest(reasonInvalidArgument, "x-scope 不是合法 JSON").WithCause(err)
+				return nil, ErrInvalidScope.WithCause(err)
 			}
 			return next(scope.WithContext(ctx, sc), req)
 		}
 	}
 }
-
-// reasonInvalidArgument 是传输层参数错误的固定 reason（ADR-0094）。
-const reasonInvalidArgument = "INVALID_ARGUMENT"

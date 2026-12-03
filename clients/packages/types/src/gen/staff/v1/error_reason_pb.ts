@@ -12,11 +12,11 @@ export const file_staff_v1_error_reason: GenFile = /*@__PURE__*/
   fileDesc("ChtzdGFmZi92MS9lcnJvcl9yZWFzb24ucHJvdG8SCHN0YWZmLnYxKlAKC0Vycm9yUmVhc29uEhUKEVNUQUZGX1VOU1BFQ0lGSUVEEAASEwoPU1RPUkVfTk9UX0ZPVU5EEAESFQoRUEVSTUlTU0lPTl9ERU5JRUQQAkIqWihnaXRodWIuY29tL2R4aW5saS94aWFua2UvYXBpL3N0YWZmL3YxO3YxYgZwcm90bzM");
 
 /**
- * ErrorReason 是 staff（BFF）**自己做出**的业务拒绝原因。
+ * ErrorReason 是 staff（BFF）**自己做出**的拒绝原因（业务拒绝 + 接入层拒绝）。
  *
  * 下游服务返回的错误原样透传（reason/code/message 不改写，API-err-05），
  * 不要为下游错误另造同义条目；只有 BFF 在调用下游之前就拒绝时才用本枚举。
- * BFF 自产错误与下游同名时（如 STORE_NOT_FOUND），按 ADR-0094 第 6 条视为同一契约。
+ * BFF 自产错误与下游同名时（如 STORE_NOT_FOUND），按 ADR-0094 视为同一契约。
  * 值只增不改名、编号不复用（ADR-0094）。
  *
  * @generated from enum staff.v1.ErrorReason

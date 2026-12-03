@@ -14,7 +14,7 @@
 - 门店工作台前台可见时 **15 秒轮询**工作台摘要、后台停止；骑手 H5 **10 秒轮询**派单；派单超时由 `fulfillment` 触发短信兜底并改派。**不建 WebSocket/SSE，不接厂商推送 SDK**。见 `docs/adr/0032-client-realtime-polling.md`。
 - 轮询必须走接入层聚合接口（一次返回页面所需全部字段），禁止页面并发发多个轮询；失败按指数退避，恢复后立即拉一次。
 - 商品搜索在 PG 内做：`pg_trgm` + 类目/门店可售过滤 + 排序；门店可售是**搜索硬条件**；结果缓存 key 含门店与 `price_version`，分页 ≤100 条。见 `docs/adr/0033-search-in-postgres.md`。
-- 错误契约的正文见 `04-api.md` `API-err-01..05`（`reason`/`code`/`message`，ADR-0094）：客户端只按 `reason` 分支、展示后端 `message`，不手写业务文案；文案表只承载**非错误**文案（活动、通知模板、字典 label），未命中兜底的 `copy_miss` 也只针对非错误文案（ADR-0034）。
+- 错误契约的正文见 `04-api.md` `API-err-01..06`（`reason`/`code`/`message`，ADR-0094）：客户端按 `reason` 分支业务错误、按 `code` 判断可重试性（传输失败 reason 可能为空）、展示后端 `message`，不手写业务文案；文案表只承载**非错误**文案（活动、通知模板、字典 label），未命中兜底的 `copy_miss` 也只针对非错误文案（ADR-0034）。
 - 埋点走自建通道：客户端批量（≤20 条/次、重试 ≤3、队列上限 500 条丢最旧）POST 接入层 `/track` → 校验 → RocketMQ → `platform.metric_event`（按天分区）；事件名白名单与字段 schema 在代码声明，CI 校验。**不接第三方分析 SDK**。
 
 ## 运营后台与信息架构

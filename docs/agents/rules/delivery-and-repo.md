@@ -19,7 +19,7 @@
 
 - 单仓 monorepo，后端**只有一个 `go.mod`**：`app/{service,interface}/<svc>`（`service` 领域服务、`interface` BFF/接入层）、`api/<svc>/v1`（契约与生成的 Go 同目录）、`pkg/`（机制库）、`tools/`（生成器与脚手架）、`clients/{storefront,admin,rider,store}`、`clients/packages/{types,api-client,capabilities}`、`deploy/`。前端子目录不带 web/h5/android 端名，`storefront` 与 Kratos 接入单元同名。见 `docs/adr/0021-monorepo-layout.md`。
 - 服务边界不靠 module，靠 `depguard` 三条规则：① 一个 `app/<layer>/<svc>/**` 不许 import 另一个 `app/*/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。CI 必须跑。
-- `internal` 保持 Kratos 三段：`service`（传输层校验与协议转换）→ `biz`（用例与纯逻辑）→ `data`（`sqlcgen` 与 pgx 仓储、outbox 写入）；**不加 `domain`/`model` 层**。错误也按这三段收敛：`biz` 定义并返回对外错误（业务拒绝用 `error_reason.proto` 的 `ErrorReason`，未预期错误用 Kratos helper 并 `WithCause` 保留根因），`data` 只翻译基础设施错误或原样上抛，`service` 只转换协议并原样返回；参数校验与鉴权在接入层中间件（ADR-0094）。
+- `internal` 保持 Kratos 三段：`service`（传输层校验与协议转换）→ `biz`（用例与纯逻辑）→ `data`（`sqlcgen` 与 pgx 仓储、outbox 写入）；**不加 `domain`/`model` 层**。错误也按这三段收敛：`biz` 定义并返回对外错误（业务拒绝用 `error_reason.proto` 的 `ErrorReason`，未预期错误用 Kratos helper 并 `WithCause` 保留根因），`data` 只翻译基础设施错误或原样上抛，`service` 只转换协议并原样返回；参数校验与鉴权在接入层中间件。公开错误用 Kratos errors，普通根因用标准库 errors；同文件同时 import 时标准库别名 `stderrors`（ADR-0094）。
 - 权限判断不进 `service`/`biz`：权限点在 proto 声明、在接入层按传输 operation 的映射表登记，由中间件集中执行（ADR-0073）。
 - 两套构建并存：TS 侧 pnpm workspace；Android 侧 Gradle。CI 按改动路径过滤，不跑全量。
 - 业务规则与数据模型只有一套；端差异收敛在能力适配层 + 配置开关，不在各端各写一份规则。
@@ -63,7 +63,7 @@
 
 ## 代码生成
 
-- 只生成七类：proto（Go/TS/OpenAPI；校验规则运行时 protovalidate，不生成代码）、wire 注入、业务错误码（每服务 `error_reason.proto` 的 `ErrorReason` enum，`protoc-gen-go` 生成常量，禁止手写 reason 字符串）、配置 schema 与 `Validate()`（每服务 schema 汇总生成，见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-kit gen --name <svc> --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（脚手架占位；运行时按 ADR-0021 一文件一下游）；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
+- 只生成七类：proto（Go/TS/OpenAPI；校验规则运行时 protovalidate，不生成代码）、wire 注入、业务错误码（客户端会分支的业务 reason 才登记每服务 `error_reason.proto` 的 `ErrorReason` enum，`protoc-gen-go` 生成常量；传输/内部 reason 可用文件内守卫的稳定字面量）、配置 schema 与 `Validate()`（每服务 schema 汇总生成，见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-kit gen --name <svc> --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（脚手架占位；运行时按 ADR-0021 一文件一下游）；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
 - **不生成**：Repo/DAO 抽象层、写路径白名单语句、HTTP handler、状态机守卫。
 - 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
 - 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）。启动配置与业务配置的边界见 [`configuration.md`](./configuration.md)：`configs/config.yaml` 只放启动配置结构与默认值，业务配置键不进 yaml。

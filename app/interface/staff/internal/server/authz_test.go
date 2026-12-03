@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	kerrors "github.com/go-kratos/kratos/v3/errors"
+	"github.com/go-kratos/kratos/v3/errors"
 	"github.com/go-kratos/kratos/v3/transport"
 )
 
@@ -16,7 +16,7 @@ func (h fakeHeader) Get(k string) string      { return h[k] }
 func (h fakeHeader) Set(k, v string)          { h[k] = v }
 func (h fakeHeader) Add(k, v string)          { h[k] = v }
 func (h fakeHeader) Keys() []string           { return nil }
-func (h fakeHeader) Values(k string) []string { return nil }
+func (h fakeHeader) Values(_ string) []string { return nil }
 
 // fakeTransport 模拟传输层上下文（operation + 请求头）。
 type fakeTransport struct {
@@ -61,10 +61,10 @@ func TestAuthzMiddleware(t *testing.T) {
 				if err == nil {
 					t.Fatal("期望拒绝，实际放行")
 				}
-				if got, want := kerrors.Code(err), http.StatusForbidden; got != want {
+				if got, want := errors.Code(err), http.StatusForbidden; got != want {
 					t.Fatalf("Code() = %d, want %d", got, want)
 				}
-				if got, want := kerrors.Reason(err), "PERMISSION_DENIED"; got != want {
+				if got, want := errors.Reason(err), "PERMISSION_DENIED"; got != want {
 					t.Fatalf("Reason() = %q, want %q", got, want)
 				}
 				return

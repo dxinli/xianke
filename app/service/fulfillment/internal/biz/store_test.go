@@ -2,10 +2,12 @@ package biz
 
 import (
 	"context"
-	"errors"
+	stderrors "errors"
 	"testing"
 
 	"github.com/dxinli/xianke/pkg/scope"
+
+	"github.com/go-kratos/kratos/v3/errors"
 )
 
 type fakeStoreRepo struct {
@@ -45,5 +47,18 @@ func TestStoreUsecase_DelegatesWithScope(t *testing.T) {
 	}
 	if len(repo.sc.StoreIDs) != 1 || repo.sc.StoreIDs[0] != "S001" {
 		t.Fatalf("scope 未原样下传: %+v", repo.sc)
+	}
+}
+
+func TestStoreUsecase_StabilizesUnexpectedError(t *testing.T) {
+	cause := stderrors.New("db down")
+	uc := NewStoreUsecase(&fakeStoreRepo{err: cause})
+
+	_, err := uc.GetStore(context.Background(), scope.Scope{StoreIDs: []string{"S001"}}, "S001")
+	if !errors.Is(err, ErrStoreQueryFailed) {
+		t.Fatalf("未预期错误应稳定成 ErrStoreQueryFailed，得到 %v", err)
+	}
+	if !stderrors.Is(err, cause) {
+		t.Fatalf("根因应保留在 cause 链中，得到 %v", err)
 	}
 }
