@@ -21,3 +21,6 @@ Thumbs.db
 # 本地草稿与中间产物
 docs/scratch/
 .tmp/
+
+# 编辑器配置
+.zed/
