@@ -17,7 +17,10 @@ SERVICES := $(notdir $(patsubst %/,%,$(APP_DIRS)))
 APPS ?= $(SERVICES)
 
 GO ?= go
-GO_FILES := $(shell find $(ROOT_DIR) -type f -name '*.go' -not -path '*/vendor/*' -not -path '*/.git/*')
+# 只扫仓库源码；.tmp（本地 Go 缓存/工具链）与 _output（构建产物）里的 .go 不算源码。
+GO_FILES := $(shell find $(ROOT_DIR) -type f -name '*.go' \
+	-not -path '*/vendor/*' -not -path '*/.git/*' \
+	-not -path '$(ROOT_DIR)/.tmp/*' -not -path '$(OUTPUT_DIR)/*')
 # 单单元规则与根规则共用同一份命令定义，避免 gofmt/go test/go vet 写两遍。
 GOFMT ?= gofmt -s -w
 GOTEST ?= $(GO) test -race
@@ -41,5 +44,5 @@ ifndef V
 MAKEFLAGS += --no-print-directory
 endif
 
-FIND := find . ! -path './vendor/*' ! -path './.git/*'
+FIND := find . ! -path './vendor/*' ! -path './.git/*' ! -path './.tmp/*' ! -path './_output/*'
 XARGS := xargs -r

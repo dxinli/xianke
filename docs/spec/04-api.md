@@ -16,7 +16,7 @@
 - **API-def-03** `MUST`：HTTP 映射显式声明（`google.api.http`），路径 `/v1/<resource>`，动作型 RPC 用 `:verb` 后缀（如 `/v1/orders/{order_no}:cancel`）。
 - **API-def-04** `MUST`：请求/响应消息不复用领域内部结构；字段命名与 `GLOSSARY.md` 对齐，`MUST NOT` 出现同义异名（`store_id` vs `shop_id`）。
 - **API-gen-01** `MUST`：生成物入库，CI 跑 `make gen && git diff --exit-code`；生成失败的 proto 视为未提交。
-- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分两个模板，每份用 `inputs` 限定输入、避免跨模块产物落错目录——`buf.gen.yaml`（只取 `api` 模块 → Go/gRPC/HTTP/TS，OpenAPI 插件用 `types` 只留 `staff.v1.**`、`storefront.v1.**`）、`buf.gen.config.yaml`（只取 `app` 模块 → 启动配置 `conf.pb.go`）；前者由 `kratos-kit` 执行，config 模板当前单独执行、尚未接入 `make gen`。校验不生成代码：proto 写 `buf.validate.field`（CEL），运行时由 protovalidate 执行（ADR-0098）。破坏性变更 CI 阻断（ADR-0002、ADR-0023）。
+- **API-gen-02** `MUST`：`buf.yaml` 负责 lint 与 breaking（against main）；生成分两个模板，每份用 `inputs` 限定输入、避免跨模块产物落错目录——`buf.gen.yaml`（只取 `api` 模块 → Go/gRPC/HTTP/TS，OpenAPI 插件用 `types` 只留 `staff.v1.**`、`storefront.v1.**`）、`buf.gen.config.yaml`（只取 `app` 模块 → 启动配置 `conf.pb.go`）；两份模板都由 `make gen` 编排执行（`gen.buf` 依次跑 `buf generate` 与 `buf generate --template buf.gen.config.yaml`）。校验不生成代码：proto 写 `buf.validate.field`（CEL），运行时由 protovalidate 执行（ADR-0098）。破坏性变更 CI 阻断（ADR-0002、ADR-0023）。
 - **API-gen-03** `MUST`：客户端类型只从 `clients/packages/types` 取，`MUST NOT` 各端手抄接口结构。
 
 ## 2. 错误码

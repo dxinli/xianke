@@ -64,7 +64,7 @@
 
 ## 代码生成
 
-- 只生成七类：proto（Go/TS/OpenAPI；校验规则运行时 protovalidate，不生成代码）、wire 注入、业务错误码（客户端会分支的业务 reason 才登记每服务 `error_reason.proto` 的 `ErrorReason` enum，`protoc-gen-go` 生成常量；传输/内部 reason 可用文件内守卫的稳定字面量）、配置 schema 与 `Validate()`（每服务 schema 汇总生成，见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-kit gen --name <svc> --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（脚手架占位；运行时按 ADR-0021 一文件一下游）；`make gen` 第一步跑 `--check-all` 防手写漂移）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
+- 只生成七类：proto（Go/TS/OpenAPI；校验规则运行时 protovalidate，不生成代码）、wire 注入、业务错误码（客户端会分支的业务 reason 才登记每服务 `error_reason.proto` 的 `ErrorReason` enum，`protoc-gen-go` 生成常量；传输/内部 reason 可用文件内守卫的稳定字面量）、配置 schema 与 `Validate()`（每服务 schema 汇总生成，见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（`tools/kratos-kit gen --name <svc> --type service|storefront|staff`，出 `cmd`/`configs`/`internal/{conf,biz,service,server,wire}` 全量骨架，service 另出 `data` 与 `grpc.go`、接入层另出 `internal/data/client.go`（脚手架占位；运行时按 ADR-0021 一文件一下游）；kratos-kit 的 `--check-all` 校验骨架与模板一致，完成前不参与 `make gen`）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
 - **不生成**：Repo/DAO 抽象层、写路径白名单语句、HTTP handler、状态机守卫。
 - 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
 - 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）。启动配置与业务配置的边界见 [`configuration.md`](./configuration.md)：`configs/config.yaml` 只放启动配置结构与默认值，业务配置键不进 yaml。

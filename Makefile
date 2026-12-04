@@ -37,11 +37,6 @@ setup:
 setup-check:
 	@$(MAKE) tools.verify
 
-## toolchain: Alias of setup-check, used as a prerequisite by gen/lint/test-it/migrate.
-.PHONY: toolchain
-toolchain:
-	@$(MAKE) setup-check
-
 ## tools: Install the toolchain (same as setup).
 .PHONY: tools
 tools:

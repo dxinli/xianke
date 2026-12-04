@@ -36,7 +36,7 @@ go.test.cover:
 	@$(GO) test -coverprofile=$(OUTPUT_DIR)/coverage.out ./...
 	@$(GO) tool cover -func=$(OUTPUT_DIR)/coverage.out | tail -1
 
-go.lint: toolchain boundary.check
+go.lint: tools.verify boundary.check
 	@echo "===========> golangci-lint"
 	@golangci-lint run ./...
 

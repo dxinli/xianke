@@ -11,11 +11,8 @@ import (
 	"google.golang.org/grpc/metadata"
 )
 
-// reasonInvalidArgument 是传输层参数错误的固定 reason（ADR-0094）。
-const reasonInvalidArgument = "INVALID_ARGUMENT"
-
 // ErrInvalidScope 是 X-Scope 解析失败时的对外错误；根因留在 cause。
-var ErrInvalidScope = errors.BadRequest(reasonInvalidArgument, "x-scope 不是合法 JSON")
+var ErrInvalidScope = errors.BadRequest("INVALID_ARGUMENT", "x-scope 不是合法 JSON")
 
 // scopeMiddleware 把 gRPC metadata 里的 X-Scope 解进 ctx。
 //

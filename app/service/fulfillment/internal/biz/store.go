@@ -11,18 +11,16 @@ import (
 	"github.com/go-kratos/kratos/v3/errors"
 )
 
-// ErrStoreNotFound 表示门店不存在，或不在调用方的数据范围内。
-// 两种情况在传输层映射为同一个 reason，避免调用方探测门店是否存在（ADR-0094）。
-var ErrStoreNotFound = errors.NotFound(
-	v1.ErrorReason_STORE_NOT_FOUND.String(),
-	"门店不存在或不在数据范围内",
+var (
+	// ErrStoreNotFound 表示门店不存在，或不在调用方的数据范围内。
+	// 两种情况在传输层映射为同一个 reason，避免调用方探测门店是否存在（ADR-0094）。
+	ErrStoreNotFound = errors.NotFound(
+		v1.ErrorReason_STORE_NOT_FOUND.String(),
+		"门店不存在或不在数据范围内",
+	)
+	// ErrStoreQueryFailed 是门店查询的未预期失败；对外只暴露稳定文案，根因留在 cause。
+	ErrStoreQueryFailed = errors.InternalServer("INTERNAL", "查询门店失败")
 )
-
-// reasonInternal 是未预期失败的固定 reason；对外只暴露稳定文案，根因留在 cause。
-const reasonInternal = "INTERNAL"
-
-// ErrStoreQueryFailed 是门店查询的未预期失败；根因留在 cause。
-var ErrStoreQueryFailed = errors.InternalServer(reasonInternal, "查询门店失败")
 
 // StoreStatus 是营业四态（ADR-0048）；值必须与 PG enum 一致。
 type StoreStatus string
