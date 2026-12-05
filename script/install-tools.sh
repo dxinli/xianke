@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 安装/校验本地工具链。版本唯一事实源：
-#   - Go 生成器与 golangci-lint：mise.toml（mise 负责安装，二进制缓存在 mise 数据目录）
+#   - wire 与 Go proto 插件：go.mod 的 tool 指令（版本与库同源，ADR-0099）
+#   - 其余 Go 生成器与 golangci-lint：mise.toml（mise 负责安装，二进制缓存在 mise 数据目录）
 #   - Go：go.mod 的 toolchain 行（不由 mise 管理；这里只校验实际选中的版本）
 #   - Node / pnpm：本机安装，不纳入 mise（和 Go 一样）；Node 版本见
 #     clients/packages/types/package.json 的 engines，pnpm 依赖见 pnpm-lock.yaml
@@ -41,6 +42,30 @@ check_go() {
     die "Go 版本不匹配：go.mod 要求 $want，当前选中 ${got:-未知}；检查 GOTOOLCHAIN 设置"
   fi
   printf 'ok      %s\n' "$got"
+}
+
+# 从 go.mod 的 tool 指令读工具包路径——不另抄一份工具清单，新增工具自动纳入校验。
+# 认两种写法：单行 `tool pkg/path` 与块 `tool ( ... )`；块内每行一个包路径、不带版本。
+go_tool_packages() {
+  awk '
+    /^tool[ \t]*\(/ { inblock = 1; next }
+    inblock && /^\)/ { inblock = 0; next }
+    inblock { sub(/[ \t]*#.*$/, ""); gsub(/[ \t]/, ""); if ($0 != "") print; next }
+    /^tool[ \t]+[^(]/ { sub(/^tool[ \t]+/, ""); sub(/[ \t]*#.*$/, ""); if ($0 != "") print }
+  ' go.mod
+}
+
+# `go tool -n <包路径>` 只解析、不执行，退出码非零即不可用。
+# 用完整包路径探测，同名工具歧义时也不受影响。
+check_go_tools() {
+  local pkg count=0
+  while IFS= read -r pkg; do
+    [ -n "$pkg" ] || continue
+    count=$((count + 1))
+    go tool -n "$pkg" >/dev/null 2>&1 \
+      || { printf '工具无法解析：go tool %s（go.mod 的 tool 指令）\n' "$pkg" >&2; return 1; }
+  done < <(go_tool_packages)
+  printf 'ok      go.mod tool 指令：%d 个工具全部可解析\n' "$count"
 }
 
 ensure_mise() {
@@ -92,6 +117,7 @@ missing_tools() {
 
 check_all() {
   check_go
+  check_go_tools
   check_node
   local missing
   if ! missing="$(missing_tools)"; then
@@ -112,14 +138,16 @@ check_all() {
 
 if [ "$CHECK" = 1 ]; then
   ensure_mise
-  check_all || die "工具链与 mise.toml / types/package.json 不一致；跑 make setup 修复"
-  echo "工具链 OK（mise 与 mise.toml 一致，Go 与 go.mod 一致，protoc-gen-es 与 types/package.json 一致）"
+  check_all || die "工具链与 mise.toml / go.mod / types/package.json 不一致；跑 make setup 修复"
+  echo "工具链 OK（mise 与 mise.toml 一致，Go 与 go.mod 一致，go tool 可解析，protoc-gen-es 与 types/package.json 一致）"
   exit 0
 fi
 
 check_go
 check_node
 ensure_mise
+echo "下载 go.mod 依赖（含 tool 指令的模块）..."
+go mod download
 echo "安装 mise.toml 里的工具（已装则跳过）..."
 mise install
 mise ls --current --no-global

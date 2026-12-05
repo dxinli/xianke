@@ -17,6 +17,8 @@ SERVICES := $(notdir $(patsubst %/,%,$(APP_DIRS)))
 APPS ?= $(SERVICES)
 
 GO ?= go
+# wire 与 proto 插件在 go.mod 的 tool 指令里，版本与库同源（ADR-0099）。
+WIRE ?= $(GO) tool wire
 # 只扫仓库源码；.tmp（本地 Go 缓存/工具链）与 _output（构建产物）里的 .go 不算源码。
 GO_FILES := $(shell find $(ROOT_DIR) -type f -name '*.go' \
 	-not -path '*/vendor/*' -not -path '*/.git/*' \

@@ -9,6 +9,6 @@ inputs:
   - directory: app
 # 不设 `clean: true`：`out` 指向 `app`（含全部 Go 源与 proto），clean 会先清空输出目录。
 plugins:
-  - local: protoc-gen-go
+  - local: ["go", "tool", "protoc-gen-go"]
     out: app
     opt: paths=source_relative

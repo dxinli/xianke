@@ -30,10 +30,10 @@ gen.wire: tools.verify
 		d=$${d%/}; \
 		if [ -f $$d/cmd/wire.go ]; then \
 			echo "===========> wire $$d/cmd"; \
-			(cd $$d && wire ./cmd); \
+			(cd $$d && $(WIRE) ./cmd); \
 		elif [ -f $$d/internal/wire/wire.go ]; then \
 			echo "===========> wire $$d/internal/wire"; \
-			(cd $$d && wire ./internal/wire); \
+			(cd $$d && $(WIRE) ./internal/wire); \
 		fi; \
 	done
 

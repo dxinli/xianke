@@ -1,8 +1,8 @@
 version: v2
 # api 模块的唯一生成模板：Go / gRPC / HTTP / TS / OpenAPI。
 # 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
-# Go/OpenAPI 插件版本锁在 mise.toml；TS 插件 protoc-gen-es 由 pnpm 装在
-# clients/packages/types/node_modules，版本锁在该包 package.json（Node/pnpm 不走 mise）。
+# Go 插件走 go.mod 的 tool 指令（版本与库同源，ADR-0099）；OpenAPI 插件版本锁在 mise.toml；
+# TS 插件 protoc-gen-es 由 pnpm 装在 clients/packages/types/node_modules，版本锁在该包 package.json。
 # `make setup` 会 pnpm install 并校验插件版本。校验规则（buf.validate CEL）不生成代码：
 # protovalidate-go 在运行时读 descriptor 执行规则，接入点是 pkg/validation 的 Kratos 中间件（ADR-0098）。
 # 启动配置结构用另一份 buf.gen.config.yaml（app 模块）；两份模板按模块分工，
@@ -13,13 +13,15 @@ inputs:
   - directory: api
 # 不设 `clean: true`：`out` 指向 `api`（含 .proto 源文件），clean 会先清空输出目录。
 plugins:
-  - local: protoc-gen-go
+  # 这三个插件与库同属 go.mod 的 module，用 `go tool` 直接跑选中版本，
+  # 不再由 mise 另装一份（ADR-0099）。
+  - local: ["go", "tool", "protoc-gen-go"]
     out: api
     opt: paths=source_relative
-  - local: protoc-gen-go-grpc
+  - local: ["go", "tool", "protoc-gen-go-grpc"]
     out: api
     opt: paths=source_relative
-  - local: protoc-gen-go-http
+  - local: ["go", "tool", "protoc-gen-go-http"]
     out: api
     opt: paths=source_relative
   - local: protoc-gen-es

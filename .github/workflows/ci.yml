@@ -6,7 +6,8 @@ on:
 
 # CI 八项门禁（ADR-0035 / engineering-and-ops 的「测试与门禁」）。
 # 版本不写死在 YAML 里：Go 见 go.mod 的 toolchain 行（go-version-file 读取），
-# 生成器与 golangci-lint 见 mise.toml（jdx/mise-action 读取，mise 数据目录走 CI 缓存）。
+# wire 与 Go proto 插件见 go.mod 的 tool 指令（go tool 解析），
+# 其余生成器与 golangci-lint 见 mise.toml（jdx/mise-action 读取，mise 数据目录走 CI 缓存）。
 jobs:
   gates:
     runs-on: ubuntu-latest
@@ -20,8 +21,9 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      # mise.toml 是工具版本唯一事实源；cache 命中时只做 PATH 注入，不重新编译工具。
-      - name: 0. 装工具链（版本来自 mise.toml）
+      # 只装 mise.toml 里的工具（buf/sqlc/goose/golangci-lint 等）；cache 命中时只做 PATH 注入。
+      # wire 与 Go proto 插件不在 mise 里：版本在 go.mod，由 go tool 按需构建并缓存进 GOCACHE。
+      - name: 0. 装工具链（mise.toml + go.mod tool）
         uses: jdx/mise-action@v5
         with:
           cache: true

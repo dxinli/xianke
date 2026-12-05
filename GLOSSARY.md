@@ -455,3 +455,11 @@ P0 事故先执行的操作序列：判断条件 → 动作 → 验收信号 →
 ## 里程碑完成定义（DoD，definition of done）
 
 一个切片算完成的四项硬条件：staging 开城剧本对应段落跑通、k6 门禁 P99 达标、对账差异为 0、回滚演练一次。四项缺一不许进下一片。
+
+## 工具（tool）
+
+产生生成物或做检查的可执行文件，如 `wire`、`buf`、`sqlc`、`golangci-lint`。**避免**：生成器、Go 侧工具、CLI。
+
+## 库（library）
+
+被 `cmd/`、`internal/` import 的 Go module，如 `github.com/google/wire`、`github.com/go-kratos/kratos/v3`。与「工具」区分：同一个 module 可以只提供工具（`buf`）、只提供库（`kratos/v3`），或两者都提供（`google/wire`）。**避免**：依赖包、外部包。

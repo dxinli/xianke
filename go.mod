@@ -4,7 +4,12 @@
 //   - github.com/go-kratos/kratos/v3 v3.0.0（2026-06-26 tag）
 //   - protoc-gen-go-http 必须用 v3 线：github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3
 //     v3.0.0-20260626125723-668db92c2c00（与 kratos v3.0.0 同 commit，668db92c2c00）
-// 升级 Kratos 时这两处必须一起动，否则生成代码的 import 会指向 v2。
+// 注释：Go 侧命令行工具的版本权威在 go.mod（ADR-0099）——
+//   - 工具版本由 tool 指令下面对应的 require 行决定；它们在 indirect 块里，按 MVS 选中。
+//   - protoc-gen-go-grpc 是独立 module，版本不跟 grpc 库走；protoc-gen-go 随 protobuf 库同版本；
+//   - 升级单个工具用 `go get -tool <pkg>@<version>`，再跑 make gen 提交生成物；
+//     不要用 `go get tool` 批量升级。
+// 升级 Kratos 时 kratos/v3 与 protoc-gen-go-http/v3 必须一起动，否则生成代码的 import 会指向 v2。
 module github.com/dxinli/xianke
 
 go 1.26.0
@@ -28,7 +33,9 @@ require (
 	cel.dev/expr v0.25.3 // indirect
 	github.com/antlr4-go/antlr/v4 v4.13.1 // indirect
 	github.com/fsnotify/fsnotify v1.10.1 // indirect
+	github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3 v3.0.0-20260626125723-668db92c2c00 // indirect
 	github.com/go-playground/form/v4 v4.3.0 // indirect
+	github.com/google/subcommands v1.2.0 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/gorilla/mux v1.8.1 // indirect
 	github.com/gorilla/websocket v1.5.3 // indirect
@@ -36,12 +43,23 @@ require (
 	github.com/jackc/pgservicefile v0.0.0-20240606120523-5a60cdf6a761 // indirect
 	github.com/jackc/puddle/v2 v2.2.3 // indirect
 	github.com/kr/text v0.2.0 // indirect
+	github.com/pmezard/go-difflib v1.0.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.5 // indirect
 	golang.org/x/exp v0.0.0-20260820142414-ca536658362e // indirect
+	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.63.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
+	golang.org/x/tools v0.52.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20260819154853-08b0e4226688 // indirect
+	google.golang.org/grpc/cmd/protoc-gen-go-grpc v1.6.2 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
+)
+
+tool (
+	github.com/go-kratos/kratos/cmd/protoc-gen-go-http/v3
+	github.com/google/wire/cmd/wire
+	google.golang.org/grpc/cmd/protoc-gen-go-grpc
+	google.golang.org/protobuf/cmd/protoc-gen-go
 )
