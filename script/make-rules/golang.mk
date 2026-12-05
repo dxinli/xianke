@@ -1,5 +1,5 @@
 # Go 编译、测试、覆盖率、格式化、静态检查与清理。
-.PHONY: go.build.verify go.build go.build.% go.test go.test.cover go.lint go.fmt go.tidy go.vet go.clean
+.PHONY: go.build.verify go.build go.build.% go.clean go.clean.% go.test go.test.cover go.lint go.fmt go.tidy go.vet
 
 # 先全量编译，保证 _output 里没有漏掉某个包。
 go.build.verify:
@@ -54,3 +54,10 @@ go.vet:
 go.clean:
 	@echo "===========> Cleaning build output"
 	@-rm -rf $(OUTPUT_DIR)
+
+# make go.clean.fulfillment：只清一个单元的产物（与 go.clean 全量清相对）。
+go.clean.%:
+	@set -e; \
+	d=$(call APP_DIR_FOR,$*); \
+	if [ -z "$$d" ]; then echo "未知 app: $*（可用：$(SERVICES)）" >&2; exit 1; fi; \
+	rm -f $(OUTPUT_DIR)/bin/$*

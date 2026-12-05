@@ -9,7 +9,7 @@ include script/make-rules/common.mk
 include script/make-rules/tools.mk
 include script/make-rules/golang.mk
 include script/make-rules/gen.mk
-include script/make-rules/docs.mk
+include script/make-rules/check.mk
 include script/make-rules/deploy.mk
 
 define USAGE_OPTIONS
@@ -131,6 +131,11 @@ check: tidy gen docs-check lint test
 .PHONY: clean
 clean:
 	@$(MAKE) go.clean
+
+## clean-<svc>: Remove one app's binary from _output, e.g. make clean-fulfillment.
+.PHONY: clean-%
+clean-%:
+	@$(MAKE) go.clean.$*
 
 ## help: Show this help.
 .PHONY: help

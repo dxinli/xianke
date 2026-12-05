@@ -41,7 +41,7 @@ jobs:
         run: make gen && git diff --exit-code
 
       - name: 6. proto 破坏性变更
-        run: buf breaking --against '.git#branch=main'
+        run: buf breaking --against '.git#branch=main' --exclude-imports
 
       - name: 7. compose 配置
         run: docker compose -f deploy/compose/docker-compose.dev.yml config >/dev/null

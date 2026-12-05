@@ -81,13 +81,19 @@ ensure_mise() {
 # 依赖版本由 pnpm-lock.yaml 锁定，protoc-gen-es 版本由 types/package.json 锁定。
 check_node() {
   command -v node >/dev/null 2>&1 \
-    || die "未找到 node；Node 不通过 mise 管理，请本机安装 Node >=24"
+    || die "未找到 node；Node 不通过 mise 管理，请本机安装（最低版本见 clients/packages/types/package.json 的 engines）"
   command -v pnpm >/dev/null 2>&1 \
     || die "未找到 pnpm；pnpm 不通过 mise 管理，请本机安装（依赖见 clients/packages/types/pnpm-lock.yaml）"
+  # Node 最低版本唯一来源：types/package.json 的 engines.node（如 ">=24"），不在这里硬编码。
+  local want
+  want="$(node -e 'const e=require(process.argv[1]).engines||{};const m=String(e.node||"").match(/>=\s*(\d+)/);process.stdout.write(m?m[1]:"")' \
+    "$ROOT/clients/packages/types/package.json" 2>/dev/null || true)"
+  [ -n "$want" ] \
+    || die "无法从 types/package.json 的 engines.node 解析 Node 最低版本"
   local major
   major="$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || true)"
-  [ -n "$major" ] && [ "$major" -ge 24 ] \
-    || die "Node 版本过低：需要 >=24，当前 $(node -v 2>/dev/null || echo 未知)；Node 不通过 mise 管理"
+  [ -n "$major" ] && [ "$major" -ge "$want" ] \
+    || die "Node 版本过低：package.json engines.node 要求 >=${want}，当前 $(node -v 2>/dev/null || echo 未知)；Node 不通过 mise 管理"
   printf 'ok      node %s / pnpm %s（本地安装，不走 mise）\n' "$(node -v)" "$(pnpm -v)"
 }
 
