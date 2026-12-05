@@ -3,10 +3,6 @@
 # env source 去掉前缀与可选下划线后得到根 key DATA_DATABASE_SOURCE（下划线不转点），
 # 再由下面的 ${DATA_DATABASE_SOURCE:} 占位符填入嵌套字段。
 server:
-  http:
-    network: tcp
-    address: 0.0.0.0:8004
-    timeout: 1s
   grpc:
     network: tcp
     address: 0.0.0.0:9004

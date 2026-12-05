@@ -17,7 +17,7 @@ define USAGE_OPTIONS
 Options:
   V                Set to 1 to keep `make -C` directory chatter. Default is 0.
   APPS             Apps to build. Default is all discovered under app/{service,interface}.
-                   Example: make build APPS="trade staff"
+                   Example: make build APPS="staff fulfillment"
   COMPOSE_FILE     Compose file used by up/down/test-it.
                    Default is deploy/compose/docker-compose.dev.yml.
 endef
@@ -102,7 +102,7 @@ buf-breaking:
 migrate:
 	@$(MAKE) deploy.migrate
 
-## migrate-<svc>: Run migrations for one app, e.g. make migrate-trade.
+## migrate-<svc>: Run migrations for one app, e.g. make migrate-fulfillment.
 .PHONY: migrate-%
 migrate-%:
 	@$(MAKE) migrate.$*

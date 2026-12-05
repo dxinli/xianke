@@ -45,23 +45,6 @@ paths:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/staff.v1.GetStoreResponse'
-    /v1/storefront/ping:
-        get:
-            tags:
-                - Storefront
-            operationId: Storefront_Ping
-            parameters:
-                - name: msg
-                  in: query
-                  schema:
-                    type: string
-            responses:
-                "200":
-                    description: OK
-                    content:
-                        application/json:
-                            schema:
-                                $ref: '#/components/schemas/storefront.v1.PingResponse'
 components:
     schemas:
         staff.v1.GetStoreResponse:
@@ -94,11 +77,6 @@ components:
             properties:
                 msg:
                     type: string
-        storefront.v1.PingResponse:
-            type: object
-            properties:
-                msg:
-                    type: string
 tags:
     - name: Staff
       description: |-
@@ -111,7 +89,3 @@ tags:
          聚合主数据来自 fulfillment；本服务的 reply 是对客视图模型，不复用领域结构
          （API-def-04）。营业状态在这里用字符串，因为后台要展示服务端配置的文案，
          新增状态不能逼客户端升级（ADR-0019）。
-    - name: Storefront
-      description: |-
-        Storefront 是 C 端接入层的契约占位：S0 只提供一条 Ping。
-         令牌校验、view model 裁剪拼装与聚合按 ADR-0019 补齐。

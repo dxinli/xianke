@@ -28,6 +28,9 @@ const (
 //
 // Fulfillment 是 fulfillment 服务的契约占位：S0 只提供一条 Ping。
 // 正式契约按 ARCH-flow-01 与各切片补齐。
+//
+// 只开 gRPC，不写 google.api.http：HTTP 注解只放在接入层（staff），
+// 与 store.proto 同一原则（ADR-0019 / API-def-03）。
 type FulfillmentClient interface {
 	// perm: public
 	Ping(ctx context.Context, in *PingRequest, opts ...grpc.CallOption) (*PingResponse, error)
@@ -57,6 +60,9 @@ func (c *fulfillmentClient) Ping(ctx context.Context, in *PingRequest, opts ...g
 //
 // Fulfillment 是 fulfillment 服务的契约占位：S0 只提供一条 Ping。
 // 正式契约按 ARCH-flow-01 与各切片补齐。
+//
+// 只开 gRPC，不写 google.api.http：HTTP 注解只放在接入层（staff），
+// 与 store.proto 同一原则（ADR-0019 / API-def-03）。
 type FulfillmentServer interface {
 	// perm: public
 	Ping(context.Context, *PingRequest) (*PingResponse, error)

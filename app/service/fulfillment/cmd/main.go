@@ -14,7 +14,6 @@ import (
 	"github.com/go-kratos/kratos/v3/config/file"
 	"github.com/go-kratos/kratos/v3/log"
 	kgrpc "github.com/go-kratos/kratos/v3/transport/grpc"
-	khttp "github.com/go-kratos/kratos/v3/transport/http"
 )
 
 // go build -ldflags "-X main.Version=x.y.z"（Name 默认取目录名，构建时也可覆盖）
@@ -33,15 +32,15 @@ func init() {
 	flag.StringVar(&flagconf, "conf", "configs/config.yaml", "启动配置文件路径")
 }
 
-// newApp 组装进程：传输层 server 同生共死。
-func newApp(logger *slog.Logger, hs *khttp.Server, gs *kgrpc.Server) *kratos.App {
+// newApp 组装进程；服务层是 gRPC-only（健康检查用内置 grpc.health.v1）。
+func newApp(logger *slog.Logger, gs *kgrpc.Server) *kratos.App {
 	return kratos.New(
 		kratos.ID(id),
 		kratos.Name(Name),
 		kratos.Version(Version),
 		kratos.Metadata(map[string]string{}),
 		kratos.Logger(logger),
-		kratos.Server(hs, gs),
+		kratos.Server(gs),
 	)
 }
 

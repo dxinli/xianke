@@ -77,8 +77,7 @@ func (x *Bootstrap) GetData() *Data {
 
 type Server struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Http          *ServerHTTP            `protobuf:"bytes,1,opt,name=http,proto3" json:"http,omitempty"`
-	Grpc          *ServerGRPC            `protobuf:"bytes,2,opt,name=grpc,proto3" json:"grpc,omitempty"`
+	Grpc          *ServerGRPC            `protobuf:"bytes,1,opt,name=grpc,proto3" json:"grpc,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -113,13 +112,6 @@ func (*Server) Descriptor() ([]byte, []int) {
 	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *Server) GetHttp() *ServerHTTP {
-	if x != nil {
-		return x.Http
-	}
-	return nil
-}
-
 func (x *Server) GetGrpc() *ServerGRPC {
 	if x != nil {
 		return x.Grpc
@@ -127,79 +119,19 @@ func (x *Server) GetGrpc() *ServerGRPC {
 	return nil
 }
 
-type ServerHTTP struct {
+type ServerGRPC struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Network string                 `protobuf:"bytes,1,opt,name=network,proto3" json:"network,omitempty"`
 	Address string                 `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
-	// 字符串承载时长（"1s"），由 conf.HTTPTimeout 解析。
+	// 字符串承载时长（"1s"），由 conf.GRPCTimeout 解析。
 	Timeout       string `protobuf:"bytes,3,opt,name=timeout,proto3" json:"timeout,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ServerHTTP) Reset() {
-	*x = ServerHTTP{}
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ServerHTTP) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ServerHTTP) ProtoMessage() {}
-
-func (x *ServerHTTP) ProtoReflect() protoreflect.Message {
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ServerHTTP.ProtoReflect.Descriptor instead.
-func (*ServerHTTP) Descriptor() ([]byte, []int) {
-	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *ServerHTTP) GetNetwork() string {
-	if x != nil {
-		return x.Network
-	}
-	return ""
-}
-
-func (x *ServerHTTP) GetAddress() string {
-	if x != nil {
-		return x.Address
-	}
-	return ""
-}
-
-func (x *ServerHTTP) GetTimeout() string {
-	if x != nil {
-		return x.Timeout
-	}
-	return ""
-}
-
-type ServerGRPC struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Network       string                 `protobuf:"bytes,1,opt,name=network,proto3" json:"network,omitempty"`
-	Address       string                 `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
-	Timeout       string                 `protobuf:"bytes,3,opt,name=timeout,proto3" json:"timeout,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ServerGRPC) Reset() {
 	*x = ServerGRPC{}
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[3]
+	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -211,7 +143,7 @@ func (x *ServerGRPC) String() string {
 func (*ServerGRPC) ProtoMessage() {}
 
 func (x *ServerGRPC) ProtoReflect() protoreflect.Message {
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[3]
+	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -224,7 +156,7 @@ func (x *ServerGRPC) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ServerGRPC.ProtoReflect.Descriptor instead.
 func (*ServerGRPC) Descriptor() ([]byte, []int) {
-	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{3}
+	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ServerGRPC) GetNetwork() string {
@@ -257,7 +189,7 @@ type Data struct {
 
 func (x *Data) Reset() {
 	*x = Data{}
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[4]
+	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -269,7 +201,7 @@ func (x *Data) String() string {
 func (*Data) ProtoMessage() {}
 
 func (x *Data) ProtoReflect() protoreflect.Message {
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[4]
+	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -282,7 +214,7 @@ func (x *Data) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Data.ProtoReflect.Descriptor instead.
 func (*Data) Descriptor() ([]byte, []int) {
-	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{4}
+	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *Data) GetDatabase() *Database {
@@ -306,7 +238,7 @@ type Database struct {
 
 func (x *Database) Reset() {
 	*x = Database{}
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[5]
+	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -318,7 +250,7 @@ func (x *Database) String() string {
 func (*Database) ProtoMessage() {}
 
 func (x *Database) ProtoReflect() protoreflect.Message {
-	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[5]
+	mi := &file_service_fulfillment_internal_conf_conf_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -331,7 +263,7 @@ func (x *Database) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Database.ProtoReflect.Descriptor instead.
 func (*Database) Descriptor() ([]byte, []int) {
-	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{5}
+	return file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *Database) GetDriver() string {
@@ -376,15 +308,9 @@ const file_service_fulfillment_internal_conf_conf_proto_rawDesc = "" +
 	",service/fulfillment/internal/conf/conf.proto\x12\x13fulfillment.conf.v1\x1a\x1bbuf/validate/validate.proto\"\x7f\n" +
 	"\tBootstrap\x12;\n" +
 	"\x06server\x18\x01 \x01(\v2\x1b.fulfillment.conf.v1.ServerB\x06\xbaH\x03\xc8\x01\x01R\x06server\x125\n" +
-	"\x04data\x18\x02 \x01(\v2\x19.fulfillment.conf.v1.DataB\x06\xbaH\x03\xc8\x01\x01R\x04data\"\x82\x01\n" +
+	"\x04data\x18\x02 \x01(\v2\x19.fulfillment.conf.v1.DataB\x06\xbaH\x03\xc8\x01\x01R\x04data\"E\n" +
 	"\x06Server\x12;\n" +
-	"\x04http\x18\x01 \x01(\v2\x1f.fulfillment.conf.v1.ServerHTTPB\x06\xbaH\x03\xc8\x01\x01R\x04http\x12;\n" +
-	"\x04grpc\x18\x02 \x01(\v2\x1f.fulfillment.conf.v1.ServerGRPCB\x06\xbaH\x03\xc8\x01\x01R\x04grpc\"c\n" +
-	"\n" +
-	"ServerHTTP\x12\x18\n" +
-	"\anetwork\x18\x01 \x01(\tR\anetwork\x12!\n" +
-	"\aaddress\x18\x02 \x01(\tB\a\xbaH\x04r\x02\x10\x01R\aaddress\x12\x18\n" +
-	"\atimeout\x18\x03 \x01(\tR\atimeout\"c\n" +
+	"\x04grpc\x18\x01 \x01(\v2\x1f.fulfillment.conf.v1.ServerGRPCB\x06\xbaH\x03\xc8\x01\x01R\x04grpc\"c\n" +
 	"\n" +
 	"ServerGRPC\x12\x18\n" +
 	"\anetwork\x18\x01 \x01(\tR\anetwork\x12!\n" +
@@ -412,26 +338,24 @@ func file_service_fulfillment_internal_conf_conf_proto_rawDescGZIP() []byte {
 	return file_service_fulfillment_internal_conf_conf_proto_rawDescData
 }
 
-var file_service_fulfillment_internal_conf_conf_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_service_fulfillment_internal_conf_conf_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_service_fulfillment_internal_conf_conf_proto_goTypes = []any{
 	(*Bootstrap)(nil),  // 0: fulfillment.conf.v1.Bootstrap
 	(*Server)(nil),     // 1: fulfillment.conf.v1.Server
-	(*ServerHTTP)(nil), // 2: fulfillment.conf.v1.ServerHTTP
-	(*ServerGRPC)(nil), // 3: fulfillment.conf.v1.ServerGRPC
-	(*Data)(nil),       // 4: fulfillment.conf.v1.Data
-	(*Database)(nil),   // 5: fulfillment.conf.v1.Database
+	(*ServerGRPC)(nil), // 2: fulfillment.conf.v1.ServerGRPC
+	(*Data)(nil),       // 3: fulfillment.conf.v1.Data
+	(*Database)(nil),   // 4: fulfillment.conf.v1.Database
 }
 var file_service_fulfillment_internal_conf_conf_proto_depIdxs = []int32{
 	1, // 0: fulfillment.conf.v1.Bootstrap.server:type_name -> fulfillment.conf.v1.Server
-	4, // 1: fulfillment.conf.v1.Bootstrap.data:type_name -> fulfillment.conf.v1.Data
-	2, // 2: fulfillment.conf.v1.Server.http:type_name -> fulfillment.conf.v1.ServerHTTP
-	3, // 3: fulfillment.conf.v1.Server.grpc:type_name -> fulfillment.conf.v1.ServerGRPC
-	5, // 4: fulfillment.conf.v1.Data.database:type_name -> fulfillment.conf.v1.Database
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	3, // 1: fulfillment.conf.v1.Bootstrap.data:type_name -> fulfillment.conf.v1.Data
+	2, // 2: fulfillment.conf.v1.Server.grpc:type_name -> fulfillment.conf.v1.ServerGRPC
+	4, // 3: fulfillment.conf.v1.Data.database:type_name -> fulfillment.conf.v1.Database
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_service_fulfillment_internal_conf_conf_proto_init() }
@@ -445,7 +369,7 @@ func file_service_fulfillment_internal_conf_conf_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_service_fulfillment_internal_conf_conf_proto_rawDesc), len(file_service_fulfillment_internal_conf_conf_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

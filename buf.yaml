@@ -18,7 +18,7 @@ lint:
   use:
     - STANDARD
   except:
-    # Kratos 官方布局的服务名就是 Member/Trade，不带 Service 后缀。
+    # Kratos 官方布局的 service 名就是 StoreService，不带 Service 后缀之外的前缀。
     - SERVICE_SUFFIX
     # 错误码的 reason 直接用 STORE_NOT_FOUND（客户端按它分支），不加 ERROR_REASON_ 前缀；
     # 与 kratos-layout 的 TODO_NOT_FOUND 写法一致（ADR-0094）。

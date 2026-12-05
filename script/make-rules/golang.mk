@@ -14,7 +14,7 @@ go.build: go.build.verify
 		$(MAKE) -C $$d build; \
 	done
 
-# make go.build.trade：只构建一个单元，仍然走单元自己的 build。
+# make go.build.fulfillment：只构建一个单元，仍然走单元自己的 build。
 go.build.%:
 	@set -e; for x in $(APP_DIRS); do \
 		if [ "$$(basename $$x)" = "$*" ]; then \

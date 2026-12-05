@@ -13,20 +13,13 @@ message Bootstrap {
 }
 
 message Server {
-  ServerHTTP http = 1 [(buf.validate.field).required = true];
-  ServerGRPC grpc = 2 [(buf.validate.field).required = true];
-}
-
-message ServerHTTP {
-  string network = 1;
-  string address = 2 [(buf.validate.field).string.min_len = 1];
-  // 字符串承载时长（"1s"），由 conf.HTTPTimeout 解析。
-  string timeout = 3;
+  ServerGRPC grpc = 1 [(buf.validate.field).required = true];
 }
 
 message ServerGRPC {
   string network = 1;
   string address = 2 [(buf.validate.field).string.min_len = 1];
+  // 字符串承载时长（"1s"），由 conf.GRPCTimeout 解析。
   string timeout = 3;
 }
 
