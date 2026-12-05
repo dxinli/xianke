@@ -56,7 +56,7 @@
 
 ## 技术栈
 
-- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。proto 生成由 `buf.yaml`（lint/breaking）与两个模板组成：`buf.gen.yaml`（`api` 模块 → Go/gRPC/HTTP/TS + 接入层 OpenAPI）、`buf.gen.config.yaml`（`app` 模块 → 启动配置 `conf.pb.go`）；校验规则写 `buf.validate` CEL、运行时 protovalidate 执行（ADR-0098）；wire 注入、生成器实现在 `tools/` 与各生成配置里；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
+- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。proto 生成由 `buf.yaml`（lint/breaking）与两个模板组成：`buf.gen.yaml`（`api` 模块 → Go/gRPC/HTTP/TS + 接入层 OpenAPI）、`buf.gen.config.yaml`（`app` 模块 → 启动配置 `conf.pb.go`）；校验规则写 `buf.validate` CEL、运行时 protovalidate 执行（ADR-0098）；生成器实现在 `tools/` 与各生成配置里；wire 与 Go proto 插件的版本在 go.mod 的 `tool` 指令（ADR-0099），其余生成器版本在 `mise.toml`；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
 - 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
 - 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
 - `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。

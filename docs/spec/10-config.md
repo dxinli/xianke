@@ -4,7 +4,7 @@
 
 > **边界**：不写表结构与字段清单（权威在 `platform` 迁移）；不写具体配置键目录（`docs/runbook.md` 的 `OP-cfg`）；不写后台页面与权限点映射（`docs/admin-pages.md`）；不写上线操作步骤（`docs/runbook.md`）。
 
-状态：S1 配置中心切片尚未实现；启动配置骨架已落地——`app/{service,interface}/<svc>/internal/conf/conf.proto` 由 `buf.gen.config.yaml` 生成 `conf.pb.go`（当前试点 `fulfillment`、`staff`；模板尚未接入 `make gen`，需单独执行，其余单元仍是手写 `conf.go`）。没有任何服务的 `configs/schema.yaml`，也没有配置中心代码；结构化配置表同样未实现。本文描述的是目标与已落地部分的边界，不是全部已上线事实。
+状态：S1 配置中心切片尚未实现；启动配置骨架已落地——`app/{service,interface}/<svc>/internal/conf/conf.proto` 由 `buf.gen.config.yaml` 生成 `conf.pb.go`（当前试点 `fulfillment`、`staff`；该模板已接入 `make gen`，其余单元仍是手写 `conf.go`）。没有任何服务的 `configs/schema.yaml`，也没有配置中心代码；结构化配置表同样未实现。本文描述的是目标与已落地部分的边界，不是全部已上线事实。
 
 ## 1. 两类配置
 
