@@ -62,6 +62,11 @@ gen:
 build:
 	@$(MAKE) go.build
 
+## vet: Static analysis (per unit + repo packages).
+.PHONY: vet
+vet:
+	@$(MAKE) go.vet
+
 ## test: Unit tests with -race.
 .PHONY: test
 test:

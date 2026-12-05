@@ -28,23 +28,26 @@ jobs:
         with:
           cache: true
 
+      # 门禁命令全部走根 Makefile 的目标（make build vet / make lint / make test /
+      # make gen / make buf-breaking / make compose-config / make docs-check），
+      # 不在 YAML 里另写一份——同一道门禁只有 Makefile 一处事实源。
       - name: 1-2. build + vet
-        run: go build ./... && go vet ./...
+        run: make build vet
 
       - name: 3. golangci-lint + 服务边界
         run: make lint
 
       - name: 4. 单元测试（-race）
-        run: go test ./... -race
+        run: make test
 
       - name: 5. 生成物漂移
         run: make gen && git diff --exit-code
 
       - name: 6. proto 破坏性变更
-        run: buf breaking --against '.git#branch=main' --exclude-imports
+        run: make buf-breaking
 
       - name: 7. compose 配置
-        run: docker compose -f deploy/compose/docker-compose.dev.yml config >/dev/null
+        run: make compose-config
 
       - name: 8. 文档门禁
         run: make docs-check
@@ -79,7 +82,5 @@ jobs:
         env:
           XIANKE_TEST_DATABASE_SOURCE: postgres://app:app@127.0.0.1:5432/xianke_test?sslmode=disable
         run: |
-          for d in app/service/*/ app/interface/*/; do
-            if [ -d "$d/migrations" ]; then (cd "$d" && goose -dir migrations postgres "$XIANKE_TEST_DATABASE_SOURCE" up); fi
-          done
+          XIANKE_DATA_DATABASE_SOURCE="$XIANKE_TEST_DATABASE_SOURCE" make migrate
           go test -tags=integration ./app/... -count=1
