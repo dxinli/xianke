@@ -6,23 +6,21 @@ go.build.verify:
 	@$(GO) build ./...
 
 # 构建命令只有一份：在单元目录里由 unit.mk 的 build 执行，根这里只负责遍历。
+# APPS 解析出的目录列表（make 侧预解析，recipe 不再做名字→目录查找）。
+APPS_DIRS := $(strip $(foreach app,$(APPS),$(call APP_DIR_FOR,$(app))))
+
 go.build: go.build.verify
-	@set -e; for app in $(APPS); do \
-		d=$$(for x in $(APP_DIRS); do if [ "$$(basename $$x)" = "$$app" ]; then echo $$x; break; fi; done); \
-		if [ -z "$$d" ]; then echo "未知 app: $$app（可用：$(SERVICES)）" >&2; exit 1; fi; \
-		echo "===========> Building $$app"; \
+	@set -e; for d in $(APPS_DIRS); do \
+		echo "===========> Building $$(basename $$d)"; \
 		$(MAKE) -C $$d build; \
 	done
 
 # make go.build.fulfillment：只构建一个单元，仍然走单元自己的 build。
 go.build.%:
-	@set -e; for x in $(APP_DIRS); do \
-		if [ "$$(basename $$x)" = "$*" ]; then \
-			$(MAKE) -C $$x build; \
-			exit 0; \
-		fi; \
-	done; \
-	echo "未知 app: $*（可用：$(SERVICES)）" >&2; exit 1
+	@set -e; \
+	d=$(call APP_DIR_FOR,$*); \
+	if [ -z "$$d" ]; then echo "未知 app: $*（可用：$(SERVICES)）" >&2; exit 1; fi; \
+	$(MAKE) -C $$d build
 
 go.test:
 	@set -e; for d in $(APP_DIRS); do \

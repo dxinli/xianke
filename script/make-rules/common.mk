@@ -11,10 +11,21 @@ TMP_DIR ?= $(OUTPUT_DIR)/tmp
 $(shell mkdir -p $(OUTPUT_DIR) $(TMP_DIR))
 
 # 应用单元按 Kratos 惯例分两层：app/service（领域服务）与 app/interface（BFF/接入层）。
-APP_DIRS := $(wildcard app/service/*/) $(wildcard app/interface/*/)
+# 路径锚定 ROOT_DIR（绝对路径）：单元子 make（make -C app/<svc>）在单元目录里重读本文件时，
+# 相对通配会落空，绝对路径从任何 cwd 调用都成立。
+APP_DIRS := $(wildcard $(ROOT_DIR)/app/service/*/) $(wildcard $(ROOT_DIR)/app/interface/*/)
 SERVICES := $(notdir $(patsubst %/,%,$(APP_DIRS)))
 # 默认构建全部单元；make build APPS="staff fulfillment" 可只构建指定单元。
 APPS ?= $(SERVICES)
+# APPS 里的未知名字在解析期直接报错，不等到 recipe 里才发现（或被静默跳过）。
+ifneq ($(filter-out $(SERVICES),$(APPS)),)
+$(error 未知 app（APPS）: $(filter-out $(SERVICES),$(APPS))；可用：$(SERVICES))
+endif
+
+# 按单元名在 APP_DIRS 中查目录（$1 为单元名，如 staff）；未知名返回空串。
+# 纯 make 实现（filter 模式 %/名字/），不经过 shell，避免 $$ 转义陷阱。
+# 用法：d=$(call APP_DIR_FOR,staff)
+APP_DIR_FOR = $(filter %/$(1)/,$(APP_DIRS))
 
 GO ?= go
 # wire 与 proto 插件在 go.mod 的 tool 指令里，版本与库同源（ADR-0099）。

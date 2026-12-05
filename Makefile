@@ -52,7 +52,7 @@ tidy:
 format:
 	@$(MAKE) go.fmt
 
-## gen: Generate everything (kratos skeleton check → proto → sqlc → wire).
+## gen: Generate everything (proto → sqlc → wire).
 .PHONY: gen
 gen:
 	@$(MAKE) gen.run
@@ -105,7 +105,7 @@ migrate:
 ## migrate-<svc>: Run migrations for one app, e.g. make migrate-fulfillment.
 .PHONY: migrate-%
 migrate-%:
-	@$(MAKE) migrate.$*
+	@$(MAKE) deploy.migrate.$*
 
 ## up: Start local dependencies (postgres/redis).
 .PHONY: up

@@ -2,7 +2,7 @@
 COMPOSE_FILE ?= deploy/compose/docker-compose.dev.yml
 COMPOSE := docker compose -f $(COMPOSE_FILE)
 
-.PHONY: deploy.up deploy.down deploy.test-it deploy.migrate migrate.% deploy.compose-config
+.PHONY: deploy.up deploy.down deploy.test-it deploy.migrate deploy.migrate.% deploy.compose-config
 
 deploy.up:
 	@$(COMPOSE) up -d
@@ -30,7 +30,8 @@ deploy.migrate: tools.verify
 	done
 
 # 供根 Makefile 的 migrate-<svc> 调用；只迁移一个单元。
-migrate.%: tools.verify
-	@set -e; d=$$(for x in $(APP_DIRS); do if [ "$$(basename $$x)" = "$*" ]; then echo $$x; break; fi; done); \
+deploy.migrate.%: tools.verify
+	@set -e; \
+	d=$(call APP_DIR_FOR,$*); \
 	if [ -z "$$d" ]; then echo "未知 app: $*（可用：$(SERVICES)）" >&2; exit 1; fi; \
 	$(MAKE) -C $$d migrate
