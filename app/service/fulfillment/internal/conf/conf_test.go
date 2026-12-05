@@ -9,7 +9,6 @@ import (
 func validBootstrap() *conf.Bootstrap {
 	return &conf.Bootstrap{
 		Server: &conf.Server{
-			Http: &conf.ServerHTTP{Address: ":8000"},
 			Grpc: &conf.ServerGRPC{Address: ":9000"},
 		},
 		Data: &conf.Data{Database: &conf.Database{MaxOpenConns: 10, MaxIdleConns: 5}},

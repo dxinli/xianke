@@ -1,12 +1,13 @@
-# fulfillment 片段：S1 起由根 compose 引入。镜像需自带健康检查命令（curl 或 wget）。
+# fulfillment 片段：S1 起由根 compose 引入。服务层 gRPC-only，健康检查走 grpc.health.v1
+# （Kratos grpc server 内置）；镜像需自带 grpc_health_probe（或等价的探测命令）。
 services:
   fulfillment:
     image: xianke/fulfillment:dev
     restart: unless-stopped
     ports:
-      - "8004:8004"
+      - "9004:9004"
     healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8004/healthz"]
+      test: ["CMD", "grpc_health_probe", "-addr=127.0.0.1:9004"]
       interval: 10s
       timeout: 2s
       retries: 3

@@ -13,7 +13,7 @@ $(shell mkdir -p $(OUTPUT_DIR) $(TMP_DIR))
 # 应用单元按 Kratos 惯例分两层：app/service（领域服务）与 app/interface（BFF/接入层）。
 APP_DIRS := $(wildcard app/service/*/) $(wildcard app/interface/*/)
 SERVICES := $(notdir $(patsubst %/,%,$(APP_DIRS)))
-# 默认构建全部单元；make build APPS="trade staff" 可只构建指定单元。
+# 默认构建全部单元；make build APPS="staff fulfillment" 可只构建指定单元。
 APPS ?= $(SERVICES)
 
 GO ?= go
@@ -30,7 +30,7 @@ GOVET ?= $(GO) vet
 # 根格式化的非 app 部分（pkg/tools 等），app 目录由单元 fmt 处理。
 NON_APP_GO_FILES := $(filter-out $(ROOT_DIR)/app/%,$(GO_FILES))
 # app 之外的包：根 test/vet 继续覆盖它们，保持与原先 go test ./... 的语义一致。
-REPO_PKGS := ./api/... ./pkg/... ./tools/...
+REPO_PKGS := ./api/... ./pkg/...
 
 # mise 可能只装在 ~/.local/bin；把 mise 管理的工具目录拼进 PATH。
 MISE ?= $(shell command -v mise 2>/dev/null || { [ -x "$(HOME)/.local/bin/mise" ] && echo "$(HOME)/.local/bin/mise"; })

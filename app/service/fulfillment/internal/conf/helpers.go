@@ -5,11 +5,6 @@ import (
 	"time"
 )
 
-// HTTPTimeout 解析 server.http.timeout。
-func (s *ServerHTTP) HTTPTimeout() (time.Duration, error) {
-	return parseDur(s.GetTimeout(), "server.http.timeout")
-}
-
 // GRPCTimeout 解析 server.grpc.timeout。
 func (s *ServerGRPC) GRPCTimeout() (time.Duration, error) {
 	return parseDur(s.GetTimeout(), "server.grpc.timeout")

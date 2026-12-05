@@ -22,7 +22,6 @@ import (
 func wireApp(confServer *conf.Server, confData *conf.Data, logger *slog.Logger) (*kratos.App, func(), error) {
 	fulfillmentUsecase := biz.NewFulfillmentUsecase()
 	fulfillmentService := service.NewFulfillmentService(fulfillmentUsecase)
-	httpServer := server.NewHTTPServer(confServer, fulfillmentService)
 	dataData, cleanup, err := data.NewData(confData)
 	if err != nil {
 		return nil, nil, err
@@ -31,7 +30,7 @@ func wireApp(confServer *conf.Server, confData *conf.Data, logger *slog.Logger) 
 	storeUsecase := biz.NewStoreUsecase(storeRepo)
 	storeService := service.NewStoreService(storeUsecase)
 	grpcServer := server.NewGRPCServer(confServer, fulfillmentService, storeService)
-	app := newApp(logger, httpServer, grpcServer)
+	app := newApp(logger, grpcServer)
 	return app, func() {
 		cleanup()
 	}, nil
