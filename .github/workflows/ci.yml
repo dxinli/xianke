@@ -4,53 +4,38 @@ on:
     branches: [main]
   pull_request:
 
-# CI 八项门禁（ADR-0035 / engineering-and-ops 的「测试与门禁」）。
-# 版本不写死在 YAML 里：Go 见 go.mod 的 toolchain 行（go-version-file 读取），
-# wire 与 Go proto 插件见 go.mod 的 tool 指令（go tool 解析），
-# 其余生成器与 golangci-lint 见 mise.toml（jdx/mise-action 读取，mise 数据目录走 CI 缓存）。
 jobs:
   gates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
-
+          fetch-depth: 0  # buf breaking 要对比 main 分支的历史
       - uses: actions/setup-go@v5
         with:
-          go-version-file: go.mod
+          go-version-file: go.mod  # Go 版本唯一源：go.mod toolchain 行
           cache: true
-
-      # 只装 mise.toml 里的工具（buf/sqlc/goose/golangci-lint 等）；cache 命中时只做 PATH 注入。
-      # wire 与 Go proto 插件不在 mise 里：版本在 go.mod，由 go tool 按需构建并缓存进 GOCACHE。
-      - name: 0. 装工具链（mise.toml + go.mod tool）
+      # 生成器与 linter 走 mise.toml；wire 与 Go proto 插件不在 mise（版本在 go.mod tool 指令）。
+      - name: 装 mise 工具链
         uses: jdx/mise-action@v5
         with:
           cache: true
-
-      # 门禁命令全部走根 Makefile 的目标（make build vet / make lint / make test /
-      # make gen / make buf-breaking / make compose-config / make docs-check），
-      # 不在 YAML 里另写一份——同一道门禁只有 Makefile 一处事实源。
-      - name: 1-2. build + vet
-        run: make build vet
-
-      - name: 3. golangci-lint + 服务边界
-        run: make lint
-
-      - name: 4. 单元测试（-race）
-        run: make test
-
-      - name: 5. 生成物漂移
-        run: make gen && git diff --exit-code
-
-      - name: 6. proto 破坏性变更
-        run: make buf-breaking
-
-      - name: 7. compose 配置
-        run: make compose-config
-
-      - name: 8. 文档门禁
-        run: make docs-check
+      - name: Node + pnpm（版本唯一源：types/package.json 的 engines.node / packageManager）
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: clients/packages/types/package.json
+          cache: pnpm
+          cache-dependency-path: clients/packages/types/pnpm-lock.yaml
+      - uses: pnpm/action-setup@v4
+        with:
+          version-file: clients/packages/types/package.json
+      - name: 安装 JS 依赖（make gen 需要 protoc-gen-es：local 插件，走 PATH）
+        working-directory: clients/packages/types
+        run: pnpm install --frozen-lockfile
+      # 八项门禁顺序固定（check.mk ci.run）：build vet → lint → test → 生成物漂移 →
+      # buf-breaking → compose-config → docs-check，其余 YAML 不另写命令。
+      - name: CI 八项门禁
+        run: make ci
 
   integration:
     runs-on: ubuntu-latest
@@ -72,15 +57,12 @@ jobs:
           go-version-file: go.mod
           cache: true
       # 只装 goose；独立 cache key，避免把 gates 的完整工具集缓存冲掉。
-      - name: 装 goose（版本来自 mise.toml）
+      - name: 装 goose（mise.toml）
         uses: jdx/mise-action@v5
         with:
           cache: true
           cache_key_prefix: mise-integration-v1
           install_args: "go:github.com/pressly/goose/v3/cmd/goose"
+      # DB 覆盖 compose：GitHub services 直接给 PG，不起本地 compose。
       - name: 真 PG 集成测试
-        env:
-          XIANKE_TEST_DATABASE_SOURCE: postgres://app:app@127.0.0.1:5432/xianke_test?sslmode=disable
-        run: |
-          XIANKE_DATA_DATABASE_SOURCE="$XIANKE_TEST_DATABASE_SOURCE" make migrate
-          go test -tags=integration ./app/... -count=1
+        run: make test-it DB=postgres://app:app@127.0.0.1:5432/xianke_test?sslmode=disable

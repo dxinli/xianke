@@ -2,7 +2,7 @@
 
 > **权威**：本文是容量、延迟、可用性、保留期、限流档位与观测阈值的**当前事实**（`NFR-*` 条款）。数字来源：`REQ-NFR-01`/`REQ-NFR-03`/`REQ-REL-02` + ADR-0035（门禁）、ADR-0045（灰度）、ADR-0065（容量）、ADR-0067（客户端）、ADR-0077（看板与准出）。改数字改本文，并同步压测口径与扩容决策表。
 
-> **边界**：只写**数值基线 + 测量口径 + 越界后果**，不写架构结论（[`01-architecture.md`](./01-architecture.md)）、不写逐项降级动作与开关（[`docs/runbook.md`](../runbook.md) 的 OP-deg/OP-cfg）、不写单个功能的性能断言（issue）。测试怎么跑在 [`06-test.md`](./06-test.md)；保留期的**分级与脱敏**在 [`09-security.md`](./09-security.md) 的 `SEC-data-01`–`SEC-data-03`。
+> **边界**：只写**数值基线 + 测量口径 + 越界后果**，不写架构结论（[`01-architecture.md`](./01-architecture.md)）、不写逐项降级动作与开关（[`docs/runbook.md`](../runbook.md) 的 OP-deg/OP-cfg）、不写单个功能的性能断言（issue）。测试怎么跑在 [`docs/agents/rules/test.md`](../agents/rules/test.md)；保留期的**分级与脱敏**在 [`09-security.md`](./09-security.md) 的 `SEC-data-01`–`SEC-data-03`。
 
 ## 0. 阅读与编号约定
 

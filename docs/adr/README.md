@@ -108,4 +108,4 @@
 | [0096](./0096-inbound-timeout-and-retry.md) | 入站超时 3s/10s、同幂等键最多 2 次；可重试 = 429/5xx + Retry-After，带 reason 的 4xx 不可重试；与出站 ADR-0028 分开 |
 | [0097](./0097-structured-config-tables.md) | 配置两类形态：标量键沿用五类；多行/多维规则落服务侧结构化表，配置中心只存版本指针；禁自由 JSON |
 | [0098](./0098-protovalidate-cel.md) | 校验用 protovalidate：规则 `buf.validate` CEL 写 proto、运行时执行；不生成 Validate 代码；删除 PGV，模板收敛为两份 |
-| [0099](./0099-go-tool-directive-for-generators.md) | Go 生成器版本收回 go.mod：wire 与 Go proto 插件用 `tool` 指令；mise 只管其余工具；单 module、不做 go install |
+| [0099](./0099-go-tool-directive-for-generators.md) | 工具链版本纪律收口至 `tools.md`：wire 与 Go proto 插件版本由 go.mod 的 `tool` 指令决定，其余在 mise.toml（编号保留以维持引用） |

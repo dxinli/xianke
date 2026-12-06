@@ -1,20 +1,14 @@
 version: v2
 # api 模块的唯一生成模板：Go / gRPC / HTTP / TS / OpenAPI。
-# 生成物入库，CI 用 `make gen && git diff --exit-code` 守漂移（ADR-0002 / ADR-0023）。
-# Go 插件走 go.mod 的 tool 指令（版本与库同源，ADR-0099）；OpenAPI 插件版本锁在 mise.toml；
-# TS 插件 protoc-gen-es 由 pnpm 装在 clients/packages/types/node_modules，版本锁在该包 package.json。
-# `make setup` 会 pnpm install 并校验插件版本。校验规则（buf.validate CEL）不生成代码：
-# protovalidate-go 在运行时读 descriptor 执行规则，接入点是 pkg/validation 的 Kratos 中间件（ADR-0098）。
-# 启动配置结构用另一份 buf.gen.config.yaml（app 模块）；两份模板按模块分工，
-# OpenAPI 靠插件级 `types` 裁剪，不单独开模板。
+# 校验规则（buf.validate CEL）不生成代码：protovalidate-go 在运行时读 descriptor 执行；接入点是 pkg/validation 的中间件。
+# 启动配置结构用另一份 buf.gen.config.yaml（app 模块）；两份模板按模块分工。
 inputs:
-  # 只取 api 模块。少了这一行，app 模块的 conf.proto 会按 `out: api` 再生成一份
-  # `api/<layer>/<svc>/internal/conf/*.pb.go` 与 TS 类型，成为没人引用的错位产物。
+  # 只取 api 模块；缺失会把 app 模块的 conf.proto 错位生成到 api 下。
   - directory: api
-# 不设 `clean: true`：`out` 指向 `api`（含 .proto 源文件），clean 会先清空输出目录。
+# 不设 clean: true：out 指向 api（含 .proto 源文件），clean 会先清空输出目录。
 plugins:
-  # 这三个插件与库同属 go.mod 的 module，用 `go tool` 直接跑选中版本，
-  # 不再由 mise 另装一份（ADR-0099）。
+  # local 的 value 是命令 argv：buf 直接执行它、与插件走标准输入输出通信。
+  # `go tool protoc-gen-go` 绕开 PATH，从 go.mod 的 tool 指令选中版本执行（版本与库同源）。
   - local: ["go", "tool", "protoc-gen-go"]
     out: api
     opt: paths=source_relative
@@ -29,16 +23,14 @@ plugins:
     # 只生成接入层（staff）的类型；服务层契约不面向前端。
     types:
       - "staff.v1.**"
-    # TS 的依赖用相对路径引用（如 ../../google/api/annotations_pb），不像 Go 走 module
-    # 包路径；不加 include_imports 时依赖文件不会生成，生成代码会 import 到不存在的文件。
+    # TS 依赖用相对路径引用（如 ../../google/api/annotations_pb），不加 include_imports 依赖文件不会生成。
     include_imports: true
     opt:
       - target=ts
   - local: protoc-gen-openapi
     out: docs/openapi
     strategy: all
-    # 公开文档只由接入层生成（ADR-0073、04-api API-in-01）。插件级 `types` 只裁剪
-    # 本插件看到的 descriptor，不影响 Go/TS；`.**` 递归包含该 package。
+    # types 只裁剪本插件看到的 descriptor，.** 递归包含该 package。
     types:
       - "staff.v1.**"
     opt:

@@ -1,6 +1,6 @@
-# 交付、仓库与数据边界约束
-服务怎么切、仓库怎么放、数据权威归谁、技术栈与生成/迁移/导入的门禁。
-> 本文件是这类约束的**唯一正文**；`AGENTS.md` 只留路由。每条末尾的 ADR 链接指向决策原文，改约束先改 ADR 或同步改 ADR。
+# 交付与数据边界约束
+服务怎么切、数据权威归谁、生成/迁移/导入与交付门禁。
+> 本文件是这类约束的**唯一正文**；`AGENTS.md` 只留路由。目录形态、代码分层与技术栈选型见 [`arch.md`](./arch.md)，本文件不重复。每条末尾的 ADR 链接指向决策原文，改约束先改 ADR 或同步改 ADR。
 
 ## 交付形态
 
@@ -15,14 +15,12 @@
 - **无存量迁移**：首发从空库起步，不写迁移工具；主数据走 CSV 导入，订单从开城第一天产生。
 - **合规进仓库**：`docs/runbook.md`「上线前检查表」列 ICP/小程序类目备案、隐私政策与授权弹窗、支付资质报备、日志留存 ≥6 个月、敏感信息加密核对；开城剧本最后一步必须核对，未完成不得放量。
 
-## 仓库
+## 仓库与服务边界
 
-- 单仓 monorepo，后端**只有一个 `go.mod`**：`app/{service,interface}/<svc>`（`service` 领域服务、`interface` BFF/接入层）、`api/<svc>/v1`（契约与生成的 Go 同目录）、`pkg/`（机制库）、`tools/`（生成器与脚手架）、`clients/{storefront,admin,rider,store}`、`clients/packages/{types,api-client,capabilities}`、`deploy/`。前端子目录不带 web/h5/android 端名，`storefront` 与 Kratos 接入单元同名。见 `docs/adr/0021-monorepo-layout.md`。
+- 单仓 monorepo，后端**只有一个 `go.mod`**；目录形态（根目录、`app/{service,interface}`、`api`、`pkg`、`clients`、`deploy`、`script`、`docs`）与代码分层以 [`arch.md`](./arch.md) 为唯一正文。本节只定服务边界与依赖规则。见 `docs/adr/0021-monorepo-layout.md`。
 - 服务边界不靠 module，靠 `depguard` 三条规则：① 一个 `app/<layer>/<svc>/**` 不许 import 另一个 `app/*/*/internal/**`；② `pkg/**` 不许 import `app/**`；③ `tools/**` 不许被 `app/**` import。CI 必须跑。
-- `internal` 保持 Kratos 三段：`service`（传输层校验与协议转换）→ `biz`（用例与纯逻辑）→ `data`（`sqlcgen` 与 pgx 仓储、outbox 写入）；**不加 `domain`/`model` 层**。错误也按这三段收敛：`biz` 定义并返回对外错误（业务拒绝用 `error_reason.proto` 的 `ErrorReason`，未预期错误用 Kratos helper 并 `WithCause` 保留根因），`data` 只翻译基础设施错误或原样上抛，`service` 只转换协议并原样返回；参数校验与鉴权在接入层中间件。公开错误用 Kratos errors，普通根因用标准库 errors；目标类型编译期已知时用 `stderrors.AsType[T](err)` 提取错误（Kratos errors 未代理 `AsType`，不用 `errors.As` + 预声明变量）；同文件同时 import 时标准库别名 `stderrors`（ADR-0094）。
-- `internal/data` 的文件拆分与命名以 ADR-0021 的「数据层文件与命名」为唯一正文：一个适配目标一个文件、`data.go` 只做装配、repo/client 类型不导出且构造器返回 `biz` 接口。本文件不复制细节。
+- `internal/data` 的文件拆分与命名以 ADR-0021 的「数据层文件与命名」为唯一正文：一个适配目标一个文件、`data.go` 只做装配、repo/client 类型不导出且构造器返回 `biz` 接口。本文件不复制细节；接入层出站 client 的拆分见 [`arch.md`](./arch.md)。
 - 权限判断不进 `service`/`biz`：权限点在 proto 声明、在接入层按传输 operation 的映射表登记，由中间件集中执行（ADR-0073）。
-- 两套构建并存：TS 侧 pnpm workspace；Android 侧 Gradle。CI 按改动路径过滤，不跑全量。
 - 业务规则与数据模型只有一套；端差异收敛在能力适配层 + 配置开关，不在各端各写一份规则。
 
 ## 运行拓扑与发布
@@ -54,9 +52,9 @@
 - 表名一律小写**单数**；SQL 保留字加服务前缀（`trade_order`、`member_user`），其余裸名单数；主键 `bigint GENERATED ALWAYS AS IDENTITY`；不设 `deleted_at` 软删，生命周期走归档/匿名化/状态；主库不设只读报表角色（ADR-0095）。
 - 领域事件用 RocketMQ 承载（含延迟消息）；跨服务只经接口与事件，不直接读别人的表。
 
-## 技术栈
+## 生成与数据访问门禁
 
-- 后端 Go + Kratos v3（只管传输与生命周期；互斥与调度走 PG 租约，ADR-0014），服务间 gRPC；TS 只用于前端（Taro C 端、运营后台、骑手 H5）与生成类型；门店端 Android/Kotlin。proto 生成由 `buf.yaml`（lint/breaking）与两个模板组成：`buf.gen.yaml`（`api` 模块 → Go/gRPC/HTTP/TS + 接入层 OpenAPI）、`buf.gen.config.yaml`（`app` 模块 → 启动配置 `conf.pb.go`）；校验规则写 `buf.validate` CEL、运行时 protovalidate 执行（ADR-0098）；生成器实现在 `tools/` 与各生成配置里；wire 与 Go proto 插件的版本在 go.mod 的 `tool` 指令（ADR-0099），其余生成器版本在 `mise.toml`；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
+- 技术栈**选型**以 [`arch.md`](./arch.md) 为唯一正文；本节只定生成、数据访问与迁移的门禁。API 契约生成（proto、Go/TS/OpenAPI、`buf.validate` 校验规则）见 [`api.md`](./api.md)；wire 与 Go proto 插件的版本在 go.mod 的 `tool` 指令（ADR-0099），其余生成器版本在 `mise.toml`；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
 - 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
 - 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
 - `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。
@@ -64,11 +62,11 @@
 
 ## 代码生成
 
-- 只生成七类：proto（Go/TS/OpenAPI；校验规则运行时 protovalidate，不生成代码）、wire 注入、业务错误码（客户端会分支的业务 reason 才登记每服务 `error_reason.proto` 的 `ErrorReason` enum，`protoc-gen-go` 生成常量；传输/内部 reason 可用文件内守卫的稳定字面量）、配置 schema 与 `Validate()`（每服务 schema 汇总生成，见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（骨架由原型 `staff`/`fulfillment` 抽象；`tools/kratos-kit` 已移除，不参与 `make gen`）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。
+- 只生成七类：API proto（Go/TS/OpenAPI）、业务错误码（`error_reason.proto` 的 enum）、wire 注入、配置 schema 与 `Validate()`（见 [`configuration.md`](./configuration.md)）、状态机转移表的全 `(from,to)` 测试骨架、新服务脚手架（骨架由原型 `staff`/`fulfillment` 抽象；`tools/kratos-kit` 已移除，不参与 `make gen`）、sqlc 查询函数（从 migrations 生成到 `internal/data/sqlcgen`）。API 生成细则见 [`api.md`](./api.md)。
 - **不生成**：Repo/DAO 抽象层、写路径白名单语句、HTTP handler、状态机守卫。
 - 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
 - 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）。启动配置与业务配置的边界见 [`configuration.md`](./configuration.md)：`configs/config.yaml` 只放启动配置结构与默认值，业务配置键不进 yaml。
-- 服务列表由 `script/make-rules/common.mk` 用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；根 `Makefile` 只转发，实现按主题在 `script/make-rules/*.mk`；单单元能独立跑的目标在 `script/make-rules/unit.mk`（`build/test/fmt/vet/run/env/clean/migrate`），每个 `app/<layer>/<svc>/Makefile` 只有 `include ../../../script/make-rules/unit.mk` 一行；全量编排仍由根 `Makefile` 负责。
+- 服务列表由 `script/make-rules/common.mk` 用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；根 `Makefile` 只转发，实现按主题在 `script/make-rules/*.mk`；单单元能独立跑的目标在根 `Makefile.svc`（`build/test/fmt/vet/run/env/clean/migrate`）：include `common.mk` + `golang.mk` 后分发到 `go.X.%`（命令在 golang.mk，自带 cd 进单元），`migrate` 转发到 `deploy.migrate.%`；每个 `app/<layer>/<svc>/Makefile` 只有 `include ../../../Makefile.svc` 一行；全量编排仍由根 `Makefile` 负责。
 
 ## 迁移执行
 

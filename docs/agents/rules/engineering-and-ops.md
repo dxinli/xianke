@@ -1,6 +1,6 @@
 # 工程、运维与发布约束
-归档与对账、依赖降级、缓存限流、异步与文件、容量、测试门禁、观测、故障处置、灰度开城、留缝与首发范围。
-> 本文件是这类约束的**唯一正文**；`AGENTS.md` 只留路由。每条末尾的 ADR 链接指向决策原文，改约束先改 ADR 或同步改 ADR。
+归档与对账、依赖降级、缓存限流、异步与文件、容量、观测、故障处置、灰度开城、留缝与首发范围。
+> 本文件是这类约束的**唯一正文**；`AGENTS.md` 只留路由。测试分层、CI 门禁、性能与准出、种子与失败注入见 [`test.md`](./test.md)，本文件不重复。每条末尾的 ADR 链接指向决策原文，改约束先改 ADR 或同步改 ADR。
 
 ## 归档与数据保留
 
@@ -66,14 +66,6 @@
 - 压测数据按**一年量级的 1/4** 预置（`seed/seed-load.sh`，仅 dev/staging）；**空库压测的 P99 不作为门禁证据**。
 - 慢查询治理：开 `pg_stat_statements`，每月 review 总耗时 top10；单条 P99 > 200ms 进 ISSUE；单据表列表查询出现 `Seq Scan` 即 review 阻断；慢查询告警阈值 1s、持续 5 分钟。
 - 扩容顺序固定：**先代码与索引 → 再缓存 → 最后加机器**；触发条件（CPU 峰值 > 60% 一周、PG 连接 > 70%、慢查询总耗时周环比 > 50%、日订单环比 > 30% 连续两周）写进 `docs/runbook.md` 决策表。
-
-## 测试与门禁
-
-- 三层测试：`biz` 纯单元（状态机全 `(from,to)`、`Price`、分摊、守卫，表驱动）；`data` 集成**连真 PG**（compose 起 `postgres:17`，`make test-it`，每包独立测试库、先跑 goose 迁移）；端到端只留 staging 冒烟（核心链路约 10 条），不进 PR 门禁。见 `docs/adr/0035-testing-and-ci-gates.md`。
-- 集成测试每用例在事务内执行并回滚；需要真并发时序的用例（超卖、状态竞争、券预占）单独起库串行跑，不靠事务隔离糊。
-- 性能门禁用 k6 打 staging 单机：试算 / 下单 / 支付回调三条链路，口径为「峰值 QPS ×1.2 下 P99 达标」（300ms / 500ms / 1s）；结果记入 `docs/runbook.md` OP-scale，作为单机扛峰值的证据。
-- **工具链版本唯一事实源**：Go 在 `go.mod` 的 `toolchain` 行；wire 与 Go proto 插件（`protoc-gen-go`/`protoc-gen-go-grpc`/`protoc-gen-go-http`）在 `go.mod` 的 `tool` 指令，版本与对应 require 行同源（ADR-0099）；其余 Go 生成器与 golangci-lint 在 `mise.toml`；Node/pnpm **不纳入 mise**，和 Go 一样本机安装，Node 版本见 `clients/packages/types/package.json` 的 `engines`，pnpm 依赖锁在 `clients/packages/types/pnpm-lock.yaml`，TS 生成器 `protoc-gen-es` 的版本也由该 `package.json` 锁定。本地 `make setup` 装 mise 与全部工具（已装则跳过）、下载 go.mod 依赖、执行 `pnpm install` 并校验 `protoc-gen-es` 版本，`make setup-check` 只校验（含 `go tool -n` 探测）；Go/Node/pnpm 不由 mise 管理，`make setup` 会校验实际选中的 Go toolchain 与 go.mod 一致。CI 用 `jdx/mise-action` 读同一份 `mise.toml` 并缓存 mise 数据目录，`go tool` 的构建缓存走 setup-go 的 GOCACHE，Node/pnpm 由 CI 基础镜像或独立步骤提供，禁止在 YAML 或文档里另写版本号。
-- CI 八项门禁（按改动路径过滤）：`go build ./...` + `go vet`；`golangci-lint`；`go test ./... -race`；`make gen && git diff --exit-code`；`buf breaking --against '.git#branch=main'`；镜像构建 + `docker compose config`；前端 `typecheck` + `lint`；**`make docs-check`**（`bash script/docs-check.sh`：ADR 编号/索引/引用/stub/退役术语，见 `docs/agents/domain.md`）。
 
 ## 观测栈
 

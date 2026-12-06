@@ -6,7 +6,7 @@
 
 `internal` 保持 Kratos 三段：`service`（传输层，只做参数校验与协议转换）→ `biz`（用例与纯逻辑：状态机转移表、`Price`、规则裁决）→ `data`（pgx 仓储与 outbox 写入）。**不加 `domain` 或 `model` 层**：DB 行结构放 `data` 内部，领域逻辑本来就在 `biz` 里。
 
-构建入口：根 `Makefile` 是唯一入口，按主题拆在 `script/make-rules/*.mk`（`common/tools/golang/gen/check/deploy/unit`），根只做一行转发与 `##` 帮助；单元列表用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；`script/make-rules/unit.mk` 提供每个单元能独立跑的 `build/test/fmt/vet/run/env`（构建产物统一 `_output/bin`）；`clean` 与 `migrate` 不在单元层——`clean-<svc>`/`migrate-<svc>` 由主题文件提供可注入单元的形态（`golang.mk` 的 `go.clean.%`、`deploy.mk` 的 `deploy.migrate.%`，迁移带 goose/DSN 守卫），根 `Makefile` 转发，每个 `app/<layer>/<svc>/Makefile` 只有一行 `include ../../../script/make-rules/unit.mk`；全量编排仍在根 `Makefile`。迁移跟库走：`app/service/<svc>/migrations/*.sql`（只有领域服务有迁移），`make migrate-<svc>`。`configs/config.yaml` 只放**启动配置**的结构与不敏感默认值（监听地址、超时、日志级别），不含业务配置键；DSN/支付密钥/MQ 口令一律走环境变量。
+构建入口：根 `Makefile` 是唯一入口，按主题拆在 `script/make-rules/*.mk`（`common/tools/golang/gen/check/deploy`），单元共享根 `Makefile.svc`，根只做一行转发与 `##` 帮助；单元列表用 `app/service/*/` 与 `app/interface/*/` 通配自动发现；`Makefile.svc` 提供每个单元能独立跑的 `build/test/fmt/vet/run/env/clean/migrate`（include `golang.mk` 后分发到 `go.X.%`，命令在 golang.mk、自带 cd 进单元，构建产物统一 `_output/bin`）；`clean` 直接删 `_output/bin/<svc>`；`migrate` 转发到主题文件的可注入形态（`deploy.mk` 的 `deploy.migrate.%`，迁移带 DSN 守卫），每个 `app/<layer>/<svc>/Makefile` 只有一行 `include ../../../Makefile.svc`；全量编排仍在根 `Makefile`。迁移跟库走：`app/service/<svc>/migrations/*.sql`（只有领域服务有迁移），`make migrate-<svc>`。`configs/config.yaml` 只放**启动配置**的结构与不敏感默认值（监听地址、超时、日志级别），不含业务配置键；DSN/支付密钥/MQ 口令一律走环境变量。
 
 ## 数据层文件与命名
 

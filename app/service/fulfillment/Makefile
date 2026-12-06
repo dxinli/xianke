@@ -1,1 +1,1 @@
-include ../../../script/make-rules/unit.mk
+include ../../../Makefile.svc

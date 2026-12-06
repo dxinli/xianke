@@ -2,7 +2,7 @@
 
 > **权威**：本文是**交付顺序与骨架验收的当前事实**（`PLAN-*` 条款）：S0–S5 的切片、依赖顺序、每片 DoD、S0 骨架清单。顺序原则的理由在 [ADR-0093](../adr/0093-delivery-slicing-and-sequence.md)；改切片改本文，不改 ADR。
 
-> **边界**：切片内的 ticket 拆分走 issue（`to-tickets`），不回写本文件；单功能的验收标准写在它的 issue；架构约束在 [`01-architecture.md`](./01-architecture.md)，测试门禁在 [`06-test.md`](./06-test.md)。
+> **边界**：切片内的 ticket 拆分走 issue（`to-tickets`），不回写本文件；单功能的验收标准写在它的 issue；架构约束在 [`01-architecture.md`](./01-architecture.md)，测试门禁在 [`docs/agents/rules/test.md`](../agents/rules/test.md)。
 
 ## 0. 阅读与编号约定
 
@@ -22,7 +22,7 @@
 | --- | --- | --- | --- |
 | 1 | 目录 | `app/{service,interface}/<svc>/`、`api/<svc>/v1/`、`clients/*`、`clients/packages/*`、`pkg/`、`tools/`、`deploy/`、`docs/` 齐备 | `ARCH-repo-01` |
 | 2 | Go 模块 | 根 `go.mod` 唯一；`depguard` 三条规则可执行且违规即红 | `ARCH-repo-02` |
-| 3 | 构建入口 | 根 `Makefile` 转发到 `script/make-rules/*.mk`，自动发现 `app/service/*/` 与 `app/interface/*/`；每个单元 `Makefile` 仅一行 `include ../../../script/make-rules/unit.mk` | `ARCH-repo-03` |
+| 3 | 构建入口 | 根 `Makefile` 转发到 `script/make-rules/*.mk`，自动发现 `app/service/*/` 与 `app/interface/*/`；每个单元 `Makefile` 仅一行 `include ../../../Makefile.svc` | `ARCH-repo-03` |
 | 4 | 服务骨架 | `tools/kratos-kit gen --name <svc>` 生成全量分层骨架：`cmd/main.go`、`configs/`、`internal/{conf,server,service,biz,wire}`（service 另有 `data` 与 `grpc.go`；接入层另有 `internal/data/client.go`（脚手架占位）），可起可停，无 `domain`/`model`；`data` 暂不进 wire 图，随首个仓储端口接图（`conf` 在 `fulfillment`/`staff` 已试点 `conf.proto`，`buf.gen.config.yaml` 已接入 `make gen` 生成 `conf.pb.go`；其余单元仍手写 `conf.go`） | ADR-0021/0023/0093 |
 | 5 | 契约 | `api/<svc>/v1/*.proto` + buf 配置（lint/breaking + 生成 Go/TS/OpenAPI；校验规则运行时 protovalidate），生成物入库且 `make gen && git diff --exit-code` 绿 | ADR-0002 |
 | 6 |接入层 | `storefront`（C 端）与 `staff`（后台/门店/骑手）两个部署单元，各自二进制 | ADR-0019 |
@@ -89,9 +89,8 @@
 
 S0 落地与偏差（不回改历史切片，只记事实）：
 
-- **工具链版本分两处（2026-12-05）**：wire 与 Go proto 插件的版本收回 `go.mod` 的 `tool` 指令，`make gen` 用 `go tool` 执行（ADR-0099）；`buf`/`sqlc`/`goose`/`protoc-gen-openapi`/`golangci-lint` 仍在 `mise.toml`。此前 wire 的 CLI 与库在两个文件里各写一份版本，靠人工对齐。
-- 工具链不装系统：Go 侧生成器与 golangci-lint（wire 与 Go proto 插件见 `go.mod` 的 `tool` 指令、其余见 `mise.toml`，ADR-0099）由 mise 装进自己的数据目录或由 `go tool` 构建进 GOCACHE，一条命令可复现：`make setup`（`make setup-check` 只校验）；Go 不在 mise 里，版本由 `go.mod` 的 `toolchain` 行决定（当前 1.27.4），`make setup` 校验其与 go.mod 一致；Node/pnpm 同样不在 mise 里，和 Go 一样本机安装，Node 版本见 `clients/packages/types/package.json` 的 `engines`，`make setup` 会执行该包的 `pnpm install` 并校验 `protoc-gen-es` 版本（依赖锁在 `pnpm-lock.yaml`）。CI 用 `jdx/mise-action` 读 `mise.toml` 并缓存已装工具，Go 仍由 `actions/setup-go` 按 `go.mod` 安装，Node/pnpm 由 CI 基础镜像或独立步骤提供，版本不另写。根 `Makefile` 把 mise 管理的工具目录和 `clients/packages/types/node_modules/.bin` 拼进 `PATH`，并导出 `GOPROXY=https://goproxy.cn,direct`（本机 `proxy.golang.org` 不可达）。
-- 十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `script/make-rules/unit.mk` + 每个单元一行 include ✔、五段骨架与七个 `cmd/`（五服务 + 两个接入）可起可停 ✔、buf 配置（lint/breaking + Go/TS/OpenAPI）与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`platform` 的 `migrations/` 由 goose 驱动 ✔、`platform` 的 sqlc 指向迁移目录 ✔（其余服务随切片补；写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
+- **十项：目录 ✔、单 `go.mod` ✔、根 `Makefile` + `Makefile.svc` + 每个单元一行 include ✔、五段骨架与七个 `cmd/`（五服务 + 两个接入）可起可停 ✔、buf 配置（lint/breaking + Go/TS/OpenAPI）与生成物入库 ✔、接入层两个部署单元各自二进制 ✔（路由与鉴权随 S1 接入）、`platform` 的 `migrations/` 由 goose 驱动 ✔、`platform` 的 sqlc 指向迁移目录 ✔（其余服务随切片补；写路径手写 pgx 位置已留）、compose 起 PG+Redis+健康检查 ✔、CI 八项 ✔。
+- 工具链安装与版本纪律 [`tools.md`](../agents/rules/tools.md)。
 - **生成器补全分层（2026-11-30）**：`tools/kratos-kit gen --name` 原先（kratos-gen 时期）只出 5 个文件（proto/Makefile/cmd/configs/compose），`internal` 全靠手写；现已对齐参考实现补全 `conf`/`biz`/`service`/`server`/`wire`（service 加 `data` 与 `grpc`，接入层加 `client`），并用它重建了 `trade`/`catalog`/`fulfillment`/`member`/`storefront`/`staff` 六个单元。
 - **脚手架晚于骨架**：S0 最初几个服务是手写的，`tools/kratos-kit gen --name` 在 S0 末尾才落地（三分型 `service|storefront|staff`，`--check-all` 逐字节比对模板）。已用它补齐 `api/{trade,catalog,fulfillment,member}/v1` 占位契约与 `deploy/compose/services/*.yml`；`platform` 因先长出 `data`/`biz` 记入 `tools/kratos-kit/grown.txt`（只校验存在）。此后新服务必须先过生成器。
 - **配置生成未落地（2026-12-03 更新）**：`tools/configgen` 与各服务 `configs/schema.yaml` 仍未实现；S0 当时 `internal/conf/conf.proto`、`buf.gen.config.yaml` 也未实现，现已试点 `fulfillment`/`staff`——两单元有 `internal/conf/conf.proto`，由 `buf.gen.config.yaml` 生成 `conf.pb.go`（校验走 protovalidate，ADR-0098），模板已接入 `make gen`；其余单元仍是手写 `internal/conf/conf.go` + `configs/config.yaml`。按 ADR-0023 列为 S1 目标，与 `10-config.md` 状态行一致。

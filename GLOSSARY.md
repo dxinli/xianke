@@ -24,7 +24,7 @@
 
 ## 幂等键（idempotency_key）
 
-调用方为一次写操作生成的唯一键，服务端按键去重并返回首次结果。与预校验凭证不同：它防的是重复下单，丢失即资损。覆盖用户侧、后台/staff、开放接口与系统调用，唯一键 `(caller_type, caller_id, key)`；`scope` 只做授权、不进唯一键。见 `04-api.md` `API-idem-01`。**避免**：防重 key、请求 ID。
+调用方为一次写操作生成的唯一键，服务端按键去重并返回首次结果。与预校验凭证不同：它防的是重复下单，丢失即资损。覆盖用户侧、后台、开放接口与系统调用，唯一键 `(caller_type, caller_id, key)`；`scope` 只做授权、不进唯一键。见 `docs/agents/rules/api.md` `API-idem-01`。**避免**：防重 key、请求 ID。
 
 ## 行实付
 
@@ -463,3 +463,18 @@ P0 事故先执行的操作序列：判断条件 → 动作 → 验收信号 →
 ## 库（library）
 
 被 `cmd/`、`internal/` import 的 Go module，如 `github.com/google/wire`、`github.com/go-kratos/kratos/v3`。与「工具」区分：同一个 module 可以只提供工具（`buf`）、只提供库（`kratos/v3`），或两者都提供（`google/wire`）。**避免**：依赖包、外部包。
+
+## Makefile 管理
+
+规则文件: `script/make-rules` 下面的所有文件
+单元: app 单元，比如 `staff`,通过 `import` 导入编排 `Makefile.svc`
+编排层: 面向用户的管理接口，比如根 `Makefile` 以及 app 单元的 `Makefile.svc`
+单元命令: 管理单元的命令，原通过单元Makefile管理，现在定义在规则文件作为模式目标，由`Makefile.svc`分发时匹配目标单元
+模式目标: 使用通配符的目标，比如 `go.build.%`
+显式目标: 显式确定的目标，比如 `go.build`
+
+## 架构
+
+领域服务: `app/service/<svc>`
+「接入层」或 「BFF」: `app/interface/<svc>`
+「`internal/service`」: 指传输层包

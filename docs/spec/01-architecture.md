@@ -65,10 +65,10 @@
 
 ## 3. 仓库结构与服务职责
 
-目录形态（`app/`、`api/`、`clients/`（含 `clients/packages/`）、`pkg/`、`tools/`、`deploy/` 各自放什么）以 `docs/agents/rules/delivery-and-repo.md`「仓库」为准，本文只定职责与依赖方向。
+目录形态（`app/`、`api/`、`clients/`（含 `clients/packages/`）、`pkg/`、`tools/`、`deploy/` 各自放什么）与代码分层以 `docs/agents/rules/arch.md` 为准，本文只定职责与依赖方向；服务边界与数据边界见 `docs/agents/rules/delivery-and-repo.md`。
 
 
-**ARCH-repo-02** `MUST`：后端只有一个 `go.mod`；`depguard` 三条规则焊死服务边界（ADR-0021）。**ARCH-repo-03** `MUST`：构建入口是根 `Makefile` + `script/make-rules/*.mk`（含单单元的 `unit.mk`），`internal` 保持 `service → biz → data` 三段，不新增 `domain`/`model`（ADR-0021/0023）。
+**ARCH-repo-02** `MUST`：后端只有一个 `go.mod`；`depguard` 三条规则焊死服务边界（ADR-0021）。**ARCH-repo-03** `MUST`：构建入口是根 `Makefile` + `script/make-rules/*.mk`（含单元共享的根 `Makefile.svc`），`internal` 保持 `service → biz → data` 三段，不新增 `domain`/`model`（ADR-0021/0023）。
 
 两套构建：TS 侧 pnpm workspace，Android 侧 Gradle；CI 按改动路径过滤。
 
@@ -222,4 +222,4 @@ T+1，每日 10:00 前完成前一日：支付单 vs 渠道流水、退款单 vs
 
 ## 9. 非功能与质量基线
 
-性能、容量、可用性、保留期、限流档位与准出门禁的**数值与口径**在 [`02-nfr.md`](./02-nfr.md)；测试分层与 CI 门禁在 [`06-test.md`](./06-test.md)。本文只声明系统级不可降级项（`ARCH-ctx-01`）与故障表现（`ARCH-deg-01`），不复制数字。
+性能、容量、可用性、保留期、限流档位与准出门禁的**数值与口径**在 [`02-nfr.md`](./02-nfr.md)；测试分层与 CI 门禁在 [`docs/agents/rules/test.md`](../agents/rules/test.md)。本文只声明系统级不可降级项（`ARCH-ctx-01`）与故障表现（`ARCH-deg-01`），不复制数字。

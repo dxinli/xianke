@@ -17,7 +17,7 @@
 5. **缓存**：任何缓存键必须含 scope 维度（如 `city_ids` 的稳定摘要），跨 scope 复用视为数据泄漏。
 6. **生效时延**：权限变更 ≤ 1 分钟生效（scope 缓存 TTL 60s，变更时主动失效）。
 
-### 补充：`X-Scope` 的编码（2026-12 定，语义见 `04-api.md` API-auth-01/02）
+### 补充：`X-Scope` 的编码（2026-12 定，语义见 `docs/agents/rules/api.md` API-auth-01/02）
 
 头名固定 `X-Scope`，值 `v1.<base64url(payload)>.<base64url(hmac)>`；`payload` 是 JSON：
 
