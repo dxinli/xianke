@@ -1,6 +1,6 @@
 # 02 非功能
 
-> **权威**：本文是容量、延迟、可用性、保留期、限流档位与观测阈值的**当前事实**（`NFR-*` 条款）。数字来源：`REQ-NFR-01`/`REQ-NFR-03`/`REQ-REL-02` + ADR-0035（门禁）、ADR-0045（灰度）、ADR-0065（容量）、ADR-0067（客户端）、ADR-0077（看板与准出）。改数字改本文，并同步压测口径与扩容决策表。
+> **权威**：本文是容量、延迟、可用性、限流档位与观测阈值的**当前事实**（`NFR-*` 条款）；保留期以 [`docs/agents/rules/data.md`](../agents/rules/data.md) 的 `DATA-keep-*` 为准。数字来源：`REQ-NFR-01`/`REQ-NFR-03`/`REQ-REL-02` + ADR-0035（门禁）、ADR-0045（灰度）、ADR-0065（容量）、ADR-0067（客户端）、ADR-0077（看板与准出）。改数字改本文，并同步压测口径与扩容决策表。
 
 > **边界**：只写**数值基线 + 测量口径 + 越界后果**，不写架构结论（[`01-architecture.md`](./01-architecture.md)）、不写逐项降级动作与开关（[`docs/runbook.md`](../runbook.md) 的 OP-deg/OP-cfg）、不写单个功能的性能断言（issue）。测试怎么跑在 [`docs/agents/rules/test.md`](../agents/rules/test.md)；保留期的**分级与脱敏**在 [`09-security.md`](./09-security.md) 的 `SEC-data-01`–`SEC-data-03`。
 
@@ -41,16 +41,7 @@
 
 ## 4. 保留期
 
-| 数据 | 保留期 | 说明 | 依据 |
-| --- | --- | --- | --- |
-| 订单、支付、退款、账本流水 | 5 年 | 归档库（每服务独立 archive DB），只读账号 | ADR-0012、ADR-0025 |
-| 审计日志 | 1 年 | 每服务 `audit_log` append-only + `platform.audit_index` | ADR-0069 |
-| 身份证影像 | 90 天 | 独立桶，到期删除并留删除记录 | ADR-0061 |
-| 骑手/履约节点轨迹 | 90 天 | 位置点只用于异常复盘 | ADR-0053 |
-| 评价与 UGC | 3 年 | P1，表未建 | ADR-0060 |
-| 应用日志 | 30 天（待定） | 见 `09-security.md` 的「待决」表 | — |
-
-**NFR-ret-01** `MUST`：保留期以本表为准；归档只搬「终态 + 无在途」单据，搬运动作幂等可重跑（ADR-0025）。
+**NFR-ret-01** `MUST`：数据保留期、归档条件与销毁动作以 [`docs/agents/rules/data.md`](../agents/rules/data.md) 的 `DATA-keep-01`–`DATA-keep-05` 为准；本文件不复制清单。
 
 ## 5. 限流档位
 

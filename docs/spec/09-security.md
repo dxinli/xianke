@@ -73,7 +73,7 @@
 
 - **SEC-data-01** `MUST`：数据分级四档——`公开`（商品/门店）/ `内部`（订单明细、库存）/ `敏感`（手机号、地址）/ `高敏`（身份证影像、支付凭证、银行卡）。分级决定掩码、审计与保留期。
 - **SEC-data-02** `MUST`：高敏字段落库必须密文（应用层加密，密钥来自 env/KMS）+ 需要查重的加哈希列；`MUST NOT` 明文存身份证影像路径或支付凭证。
-- **SEC-data-03** `MUST`：保留期以 `02-nfr.md` 的 `NFR-ret-01` 表为准——订单/支付/退款/账本 5 年、审计 1 年、身份证影像 90 天、骑手/履约轨迹 90 天、评价 3 年、应用日志 30 天（待定）；动作 `archive | delete | anonymize` 由保留策略表驱动，删除写系统审计 `audit.purge`，匿名化写 `audit.anonymize`（ADR-0012、ADR-0025、ADR-0069、ADR-0095）。
+- **SEC-data-03** `MUST`：保留期、归档条件与删除/匿名化动作以 [`docs/agents/rules/data.md`](../agents/rules/data.md) 的 `DATA-keep-01`–`DATA-keep-05` 为准；删除写系统审计 `audit.purge`，匿名化写 `audit.anonymize`。
 - **SEC-data-04** `MUST`：备份加密、恢复演练季度一次；`MUST NOT` 把生产备份恢复到非隔离环境（ADR-0016）。
 - **SEC-data-05** `MUST`：跨服务只传**必要字段**，PII 不出所属服务边界（如 `trade` 只存收货地址快照，不存身份证）。
 
@@ -106,7 +106,7 @@
 
 **SEC-audit-08** `MUST`：前端只记**提交成功**的动作（不记点击/停留/滚动）；敏感页面（退款审核、权限变更、购物卡操作）额外记一条「查看详情」事件，用于回答「谁看过这条数据」（ADR-0069）。
 
-**SEC-audit-09** `MUST`：审计保留 1 年；删除/匿名化按保留策略执行，分别写 `audit.purge` / `audit.anonymize`（SEC-data-03）。
+**SEC-audit-09** `MUST`：审计保留期与删除/匿名化动作按 [`docs/agents/rules/data.md`](../agents/rules/data.md) 的 `DATA-keep-01` 与 `DATA-keep-03` 执行，分别写 `audit.purge` / `audit.anonymize`。
 
 ## 8. 平台、运维与供应链
 
@@ -129,7 +129,7 @@
 
 | 内容 | 归属 |
 | --- | --- |
-| 字段级校验规则、枚举、必填 | `.proto` + 迁移（[`docs/agents/rules/api.md`](../agents/rules/api.md)、[`03-data.md`](./03-data.md) 只索引） |
+| 字段级校验规则、枚举、必填 | `.proto` + 迁移（[`docs/agents/rules/api.md`](../agents/rules/api.md)、[`docs/agents/rules/data.md`](../agents/rules/data.md) 只索引） |
 | 权限点 ↔ 后台页面 ↔ RPC 的对应 | `docs/admin-pages.md`（验收清单） |
 | 容量、SLO、限流阈值、告警阈值 | `02-nfr.md`、`docs/runbook.md` |
 | 测试如何验证本文件条款 | [`docs/agents/rules/test.md`](../agents/rules/test.md)（每条 `SEC-*` 至少一条测试或 CI 检查） |

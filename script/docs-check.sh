@@ -54,14 +54,7 @@ while IFS=$'\t' read -r term allowed; do
   done < <(grep -rnF "$term" --include='*.md' --exclude-dir=scratch . || true)
 done < script/docs-check/retired.txt
 
-# 7) 03-data 必须声明「唯一权威」而不复制清单
-for f in docs/spec/03-data.md; do
-  [[ -f "$f" ]] || continue
-  grep -q '唯一权威' "$f" || err "规格缺权威声明: $f"
-  grep -qE '^\| *(表|端点|字段) *名' "$f" && err "规格疑似复制清单: $f"
-done
-
-# 8) 需求章节号只允许出现在 08-rtm.md（其余一律引用 REQ 编号）
+# 7) 需求章节号只允许出现在 08-rtm.md（其余一律引用 REQ 编号）
 while IFS= read -r hit; do
   case "$hit" in docs/spec/08-rtm.md:*) ;; *) err "需求章节号越界引用: $hit" ;; esac
 done < <(grep -rnE '需求(文档)? *(§[0-9]|[0-9]+(\.[0-9]+)? *章)' --include='*.md' --exclude-dir=scratch docs GLOSSARY.md AGENTS.md 2>/dev/null || true)
@@ -89,7 +82,7 @@ check_count() {
   actual=$(grep -oE "$pat" "$file" | sort -u | wc -l | tr -d ' ')
   [[ "$declared" == "$actual" ]] || err "$file 声称 $declared 条，实际 $actual 条"
 }
-check_count docs/spec/03-data.md 'DATA-[a-z]+-[0-9]{2}'
+check_count docs/agents/rules/data.md 'DATA-[a-z]+-[0-9]{2}'
 check_count docs/spec/09-security.md 'SEC-[a-z]+-[0-9]{2}'
 
 # 说明：索引一句话摘要、合并 ADR 的标题与数字需人工复核；脚本只查链接、stub 与上述机械项。

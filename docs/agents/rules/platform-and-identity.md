@@ -13,7 +13,7 @@
 ## 权限与数据范围
 
 - 权限 = 角色 × 数据范围（城市/门店/品类交集，默认最小）。接入层从 `platform` 取权限上下文，以**签名 scope 头**下发；服务端校验签名与新鲜度（TTL 60s）后用。见 `docs/adr/0027-data-scope-propagation.md`。
-- 数据范围**落在 Repo 签名**：所有后台查询第一个参数是 `scope`，sqlc 查询写 `store_id = ANY($n)` / `city_id = ANY($n)`；不传 scope 编译不过。**不用 PG RLS**。
+- 数据范围**落在 Repo 签名**：所有后台查询第一个参数是 `scope`；SQL 形态（`store_id = ANY($n)` / `city_id = ANY($n)`）见 [`data.md`](./data.md)。不传 scope 编译不过；不用 PG RLS。
 - 绕过 Repo 直写 SQL 的地方（临时报表、异步导出）是越权缺口，必须 review；导出同样受 scope 约束。
 - 服务间调用带 `caller_service` + 可选 scope（platform 签发短期 token）；**无用户上下文的调用只能访问内部/聚合接口，不能直接查单据表**。
 - 缓存键必须含 scope 维度，跨 scope 复用视为泄漏。
@@ -55,14 +55,13 @@
 - 定时任务用 **PG 租约**（`SKIP LOCKED` + `lease_until`）抢占执行，不引独立调度服务；任务必须幂等可重入；任务积压进告警。见 `docs/adr/0014-timers-with-pg-lease.md`。
 - 告警三条黄金信号：核心链路（下单/支付回调/退款）、资金与库存不变量（对账差异、超卖、负库存、退款失败堆积）、作业堆积（outbox 滞后、定时任务超期、离线冲突）。每条告警必须带可执行动作。见 `docs/adr/0015-observability-and-alerting.md`。
 - 只读合成探针每分钟探读接口与支付预检，**不产生真实订单**。
-- PG 走托管 PITR + 每日全量 + 跨 AZ 主备，季度恢复演练；outbox 保留期 ≥ 备份窗口，恢复后重放对齐。见 `docs/adr/0016-backup-and-restore.md`。
+- PG 走托管 PITR + 每日全量 + 跨 AZ 主备，季度恢复演练；outbox 保留期与重放要求见 [`data.md`](./data.md) 的 `DATA-keep-05`。
 
 ## 审计与操作留痕
 
 - 审计是**白名单式全覆盖**：状态迁移、金额与账本变动、权限与配置变更、敏感数据查看四类必写；纯读不写；审计由服务在**自己的业务事务里**写，不靠中间件事后补。见 `docs/adr/0069-audit-and-operation-trail.md`。
-- 每服务一张 `audit_log`（append-only，`actor/scope/action/object_type/object_id/before/after/reason/request_id`），`platform` 另有 `audit_index` 汇总索引供跨服务按对象查；汇总表由 outbox 回填，**不做跨库写**。
-- 不可篡改靠 **DB 权限**：`audit_log` 只授 `INSERT`，应用层不提供删改接口，每日校验「行数 = outbox 事件数」；**不做哈希链**。
-- 查询只有三个入口（按对象 / 按操作人 / 按动作类型），只读 + scope 约束 + 默认脱敏 + 超 5 万行异步；保留 1 年，删除本身也写审计。
+- `audit_log` 的字段、append-only 权限、`audit_index` 结构与保留见 [`data.md`](./data.md)，本文件不重复。
+- 查询只有三个入口（按对象 / 按操作人 / 按动作类型），只读 + scope 约束 + 默认脱敏 + 超 5 万行异步；删除本身也写审计。
 - 前端只记**提交成功的动作**（带幂等键与请求摘要），不记点击/停留；敏感页面额外记「查看详情」。
 
 ## 隐私与密钥

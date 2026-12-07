@@ -45,20 +45,14 @@
 
 ## 数据与权威边界
 
-- **PostgreSQL 为唯一权威库**。金额一律 `bigint` 分存储与计算，禁止浮点；金额列禁用 `numeric`；比率与展示/统计列可用 `numeric` 且显式精度（如 `numeric(6,4)`）。
-- 库存扣减以 PG **条件更新**为唯一权威（`UPDATE ... WHERE available >= n`）；Redis 只放可丢数据（缓存、令牌、限流计数、短期幂等），丢失不得造成超卖或资损。
-- 订单、资金、积分、卡券账本一律 PG，账本 append-only。
-- 不做分库分表；所有单据表保留 `store_id`、`city_id` 冗余列，为数据权限与将来按城拆分留缝。
-- 表名一律小写**单数**；SQL 保留字加服务前缀（`trade_order`、`member_user`），其余裸名单数；主键 `bigint GENERATED ALWAYS AS IDENTITY`；不设 `deleted_at` 软删，生命周期走归档/匿名化/状态；主库不设只读报表角色（ADR-0095）。
+- 数据模型、库与角色、命名与类型、迁移、查询、保留与归档见 [`data.md`](./data.md)，本文件不重复。
 - 领域事件用 RocketMQ 承载（含延迟消息）；跨服务只经接口与事件，不直接读别人的表。
 
-## 生成与数据访问门禁
+## 生成门禁
 
-- 技术栈**选型**以 [`arch.md`](./arch.md) 为唯一正文；本节只定生成、数据访问与迁移的门禁。API 契约生成（proto、Go/TS/OpenAPI、`buf.validate` 校验规则）见 [`api.md`](./api.md)；wire 与 Go proto 插件的版本在 go.mod 的 `tool` 指令（ADR-0099），其余生成器版本在 `mise.toml`；根 `Makefile` 只编排 `make gen`，不承载生成逻辑（ADR-0023）。
-- 数据访问：sqlc 生成读查询与简单 CRUD（每服务一 package → `app/service/<svc>/internal/data/sqlcgen`，schema 指 `app/service/<svc>/migrations`，静态解析不连库）；写路径手写 pgx v5；不用 gorm/ent（ADR-0022）。
-- 七条写路径白名单手写并检查受影响行数：库存条件更新与锁定/释放、批次 FEFO 扣减 + 流水、账本与物化余额同事务、订单状态转移守卫、时段预占与释放、券 Confirm/Release、对账断言；禁「先 SELECT 再 UPDATE」（ADR-0062）。
-- `biz` 定义 Repo、`data` 实现；`sqlcgen.Queries` 不出 `data` 包；事务只有 `data.Tx(ctx, fn)`，内部 `WithTx` 绑同一 `pgx.Tx`，两种查询混用。列表默认 `sqlc.narg` 固定查询（≤4 筛选），导出用 `pkg/querybuilder`（列/排序白名单 + 参数化）。
-- goose 是唯一 schema 源，生成物入库、CI `make gen && git diff --exit-code`；迁移文件名零填充；sqlc 吃 goose 已 spike（v1.31.1）：ENUM、限定名 + `IF NOT EXISTS`、`DO $$`、分区、生成列、`RENAME` 可用，复杂 DDL 先做一次性 spike 验证并把结论回写 ADR-0022。
+- 技术栈**选型**以 [`arch.md`](./arch.md) 为唯一正文；本节只定生成门禁。API 契约生成（proto、Go/TS/OpenAPI、`buf.validate` 校验规则）见 [`api.md`](./api.md)；wire 与 Go proto 插件的版本在 go.mod 的 `tool` 指令，其余生成器版本在 `mise.toml`；根 `Makefile` 只编排 `make gen`，不承载生成逻辑。
+- 生成物**入库**；CI 跑 `make gen && git diff --exit-code` 做漂移检测。
+- 迁移跟库走：`app/service/<svc>/migrations/*.sql`（goose，`make migrate-<svc>`；BFF 无迁移）；迁移规则见 [`data.md`](./data.md)。
 
 ## 代码生成
 
@@ -70,12 +64,7 @@
 
 ## 迁移执行
 
-- 迁移是**发布流水线里的独立步骤**，先跑完再滚动重启应用；每服务一个入口（`compose run --rm migrate-<svc>`），任一服务失败即中止发布。应用启动**不做**自动迁移。见 `docs/adr/0024-migration-execution.md`。
-- 只从固定的「迁移机」执行，发布脚本外层 `flock`；不另写锁代码。
-- `<svc>_owner` 只做迁移（可 DDL），`<svc>_app` 只给 DML + 序列权限，运行期不能 DDL。
-- expand-contract：先加→双写或读旧→下个发布再删；**生产禁止执行 down**，出错前滚修复；迁移必须兼容上一版代码。
-- 迁移头统一 `SET lock_timeout = '3s'; SET statement_timeout = '60s';`；大表索引用 `CREATE INDEX CONCURRENTLY` + `-- +goose NO TRANSACTION` 并单独 review；单次 >10s 视为需拆分。
-- 跨服务基准种子（配置键/支付渠道/字典/费率）进 `platform` 迁移；服务内码表进本服务迁移；两者都幂等 upsert。**演示/压测数据不进迁移**，放 `seed/` 脚本且只在 dev/staging 跑。
+迁移执行、角色、expand-contract、超时、种子与 archive 迁移见 [`data.md`](./data.md)，本文件不重复。
 
 ## 主数据导入
 

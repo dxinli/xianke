@@ -32,17 +32,17 @@
 
 ## 4. 幂等与重试
 
-- **API-idem-01**：幂等按调用方分四类：用户写接口用 `idempotency_key`，PG 24h，唯一键 `(caller_type='user', caller_id=user_id, key)`；后台写接口同组件，按后台操作者维度唯一；渠道回调用渠道 `transaction_id` 唯一索引；开放接口用 `request_id`。scope 不参与幂等键。
+- **API-idem-01**：幂等按调用方分四类：用户写接口与后台写接口用 `idempotency_key`，按调用方/操作者维度唯一；渠道回调用渠道 `transaction_id`；开放接口用 `request_id`。scope 不参与幂等键。存储、唯一键与快照规则见 [`data.md`](./data.md)。
 - **API-idem-02**：只对同一 `idempotency_key` + 可重试状态重试，最多 2 次；可重试 = 429/5xx（带 `Retry-After`）；带 reason 的 4xx 不可重试；超时结果未知时禁止换新 key。
 - **API-idem-03**：入站截止时间由接入层强制：长耗时写接口 10s，其余 3s；超时返回 504/503 + `Retry-After`。
-- **API-idem-04**：幂等快照只对成功响应落盘（状态 + 响应体 + code）；业务拒绝不落快照并释放占位；同键并发等待首个结果。key 由客户端生成，≤64 字符 `[A-Za-z0-9_-]`，服务端只校验格式。
+- **API-idem-04**：key 由客户端生成，≤64 字符 `[A-Za-z0-9_-]`，服务端只校验格式；幂等快照与同键并发规则见 [`data.md`](./data.md)。
 - **API-idem-05**：后台的所有写动作与运维动作必须带 `idempotency_key`，按 `(操作者 ID, key)` 去重；运维动作复用注册表幂等键，禁止以「点击一次」为幂等依据。
 
 ## 5. 分页、过滤与导出
 
-- **API-page-01**：列表用 keyset 分页（`page_token` + `page_size`）；`page_size` 默认 20、上限 100；禁止深 `OFFSET`。
+- **API-page-01**：列表用 keyset 分页（`page_token` + `page_size`）；`page_size` 默认 20、上限 100。游标列与 SQL 形态见 [`data.md`](./data.md)。
 - **API-page-02**：过滤与排序字段走白名单；禁止接受任意字段名。
-- **API-page-03**：导出阈值取 `export.sync_max_rows`（默认 5 万），禁止写死；超限走异步任务（返回 `job_id`，完成发站内消息，15 分钟签名链接直连对象存储，服务端不代理流量）；导出受 scope 约束并写审计；明文导出另需审批 + 水印。
+- **API-page-03**：导出分档与阈值见 [`data.md`](./data.md)；超限走异步任务（返回 `job_id`，完成发站内消息，15 分钟签名链接直连对象存储，服务端不代理流量）；导出受 scope 约束并写审计；明文导出另需审批 + 水印。
 - **API-page-04**：批量写返回 200 + `results[]`，每项含 `index` / `ok` / `reason` / `data`；部分成功不回滚；单次 ≤200；按 `(batch_id, index)` 幂等。
 - **API-page-05**：文件上传走预签名 → 客户端直传 → `commit` 登记；服务端不代理文件流；`commit` 按 `upload_id` 幂等；未 commit 的临时对象 24h 清理。
 
@@ -53,7 +53,7 @@
 ## 7. 服务间与回调
 
 - **API-in-01**：服务间只走 gRPC；服务层禁止暴露 HTTP；`google.api.http` 只在接入层 proto，公开 OpenAPI 只由接入层生成；metadata 带 `caller_service`；无用户上下文调用只能访问内部/聚合接口，禁止直查单据表。
-- **API-cb-01**：第三方回调走 `/callback/<channel>` 或接入层专用未鉴权路由；禁止校验用户令牌；验签 + 渠道 `transaction_id` 唯一索引防重；不进 `idempotency_key` 组件；独立限流档。
+- **API-cb-01**：第三方回调走 `/callback/<channel>` 或接入层专用未鉴权路由；禁止校验用户令牌；验签 + 渠道 `transaction_id` 防重（唯一索引见 [`data.md`](./data.md)）；不进 `idempotency_key` 组件；独立限流档。
 
 ## 8. 版本与兼容
 

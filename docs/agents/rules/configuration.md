@@ -21,10 +21,9 @@
 ## 结构化配置表
 
 - 判定：一个配置需要**多行或多维**（运费距离阶梯、会员等级权益、停车收费规则、新人礼包组合、按品类生效的阈值）时，用结构化配置表；单值、开关、阈值、文案、简单名单仍用标量键。
-- 归属：表归**使用该规则的服务**，一行一个规则项，列为强类型（金额 `bigint` 分、比率 `numeric(6,4)`、时间 `timestamptz`），并带 `version`、`scope_type`、`scope_id`、`effective_at`；表名 `<svc>_<domain>_rule`，由该服务迁移创建。
+- 归属：表归**使用该规则的服务**；表名、列类型、版本/范围列与生效时间规则见 [`data.md`](./data.md)，本文件不重复。
 - 发布：`platform` 只存版本指针与审计，不复制规则行；发布是幂等两步 saga——服务写新版本行 + 服务侧审计，`platform` 切指针 + 审计；第二步失败指针不动，按 `(config_key, version)` 重试。回滚只切指针，历史版本不可变。
 - 读路径：服务在快照重载时按指针版本加载到内存查表结构，仍遵守 60 秒版本比对；请求链路不查配置表、不回源 `platform`。
-- 禁止：自由 JSON、DSL、表达式或编码字符串承载规则；`user` 级只允许标量键，结构化表只到 `global` / `city` / `store`。
 - 逻辑键登记在 `docs/runbook.md` 的配置键总表（如 `delivery.fee_tiers`、`member.tier_threshold`、`parking.rule_table`），逻辑键只用于发布与审计。见 `docs/adr/0097-structured-config-tables.md`。
 
 ## 版本、发布与回滚

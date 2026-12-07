@@ -29,8 +29,7 @@
 
 ## 5. 种子数据
 
-- **TEST-seed-01** 种子进各服务自己的 seed；演示数据放 `seed/`，不进迁移；只在 dev/staging 可跑。
-- **TEST-seed-02** 压测与集成数据用 `COPY` 灌入，不用逐行 INSERT；生成脚本进 `seed/` 并被 CI 忽略。
+种子、演示数据与压测数据的灌入规则见 [`data.md`](./data.md) 的 `DATA-mig-06`，本文件不重复。
 
 ## 6. 失败注入
 
@@ -49,4 +48,4 @@
 
 ## 8. 条款索引
 
-`TEST-layer-01..04`、`TEST-ci-01..05`、`TEST-perf-01..03`、`TEST-gate-01`、`TEST-seed-01..02`、`TEST-fail-01`、`TEST-gap-01..02`。
+`TEST-layer-01..04`、`TEST-ci-01..05`、`TEST-perf-01..03`、`TEST-gate-01`、`TEST-fail-01`、`TEST-gap-01..02`。

@@ -31,6 +31,7 @@ make migrate-<svc>                 # 单服务迁移
 
 - 技术架构、目录与代码组织、分层职责与技术栈：@docs/agents/rules/arch.md
 - 交付、数据边界与生成/迁移门禁：@docs/agents/rules/delivery-and-repo.md
+- 数据模型、命名与类型、迁移、查询、保留与归档：@docs/agents/rules/data.md
 - 交易、商品与资金：@docs/agents/rules/trade-and-money.md
 - 履约与门店作业：@docs/agents/rules/fulfillment-and-store.md
 - 平台底座、身份与安全：@docs/agents/rules/platform-and-identity.md
@@ -42,7 +43,7 @@ make migrate-<svc>                 # 单服务迁移
 - 工具链安装与版本唯一事实源：@docs/agents/rules/tools.md
 - Makefile 结构、两上下文与 include 纪律：@docs/agents/rules/makefile.md
 
-**系统级规格**在 [`docs/spec/`](./docs/spec/README.md)：架构 `01`、非功能基线 `02`、数据约定 `03`、前端通则 `05`、实施计划 `07`、需求追溯 `08`、安全与审计 `09`、配置 `10`。API 契约见 `rules/api.md`，测试与 CI 见 `rules/test.md`。表结构权威在迁移、接口权威在 proto；引用需求一律用 `REQ` 编号（登记在 `08-rtm.md`），不写需求章节号。
+**系统级规格**在 [`docs/spec/`](./docs/spec/README.md)：架构 `01`、非功能基线 `02`、数据约定 `03`、前端通则 `05`、实施计划 `07`、需求追溯 `08`、安全与审计 `09`、配置 `10`。API 契约见 `rules/api.md`，数据模型规则见 `rules/data.md`，测试与 CI 见 `rules/test.md`。表结构权威在迁移、接口权威在 proto；引用需求一律用 `REQ` 编号（登记在 `08-rtm.md`），不写需求章节号。
 
 **配套文档（非约束，按需查）**：运营后台页面 × 权限点 × RPC 见 `docs/admin-pages.md`；降级矩阵、配置键总表、定时任务、上线检查、扩容与演练见 `docs/runbook.md`；事故记录见 `docs/incidents/`。
 

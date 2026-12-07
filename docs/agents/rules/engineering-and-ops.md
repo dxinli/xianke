@@ -4,13 +4,7 @@
 
 ## 归档与数据保留
 
-- 保留期以 `REQ-DATA-01` 表为准：业务单据 5 年（按月归档、只读）、账本与对账差异 5 年、审计 1 年、身份影像 90 天、评价 3 年。见 `docs/adr/0025-archival-and-retention.md`。
-- 归档形态是**同集群内每服务一个独立 archive database**（`trade_archive` …）+ 裁剪版结构；**不**用表分区 detach（PG 要求唯一约束含分区键，会把主键与全部外键改成复合键）。
-- 归档库只读账号 + 独立只读数据源；历史查询只查归档库，**禁止与实时表 JOIN**，归档数据不参与实时事务。
-- 前置条件全部满足才搬：终态 + 无在途退款 + 无未结冲红 + 无未结工单 + 距终态 ≥ `archive.min_age_days`（默认 90）；**归档后禁止状态迁移**，`Transition` 入口先查归档标记。
-- 搬迁用单事务分批 `INSERT ... SELECT` + `DELETE ... RETURNING`，计数不等即回滚；按 `id` 游标推进、幂等可重入。
-- 保留策略是代码内一张表（表/时间列/期限/动作 `archive|delete|anonymize`），由**一个**定时任务驱动；审计与影像 `delete`、注销 PII `anonymize`、评价 `archive`。
-- 归档库 schema 也走迁移：`app/service/<svc>/migrations/archive/` + `migrate-<svc>-archive`，同一迁移机同一 goose 版本。
+保留期、归档条件、archive 库形态、删除与匿名化见 [`data.md`](./data.md)，本文件不重复。
 
 ## 对账与日结
 
@@ -62,7 +56,7 @@
 ## 容量与数据量假设
 
 - 规模假设引 `REQ-NFR-01`：首年 **5 城 / 100 门店 / 8000 SKU / 日订单 3 万 / 峰值 60 单每分钟**（查询 QPS 1200），三年内 30 城 / 500 店 / 日 20 万；容量预算按「首年 × 3 倍余量」，超过三年口径必须单独评审。见 `docs/adr/0065-capacity-and-data-scale.md`。
-- **订单等单据表首发不分区**：索引 `(store_id, created_at)` / `(user_id, created_at)`；**有界性靠归档**（终态 90 天后按月搬 archive DB，ADR-0025）。行数 > 1000 万或单表 > 100GB 必须先开 ADR 评审分区，不得默默继续。
+- 单据表分区与索引策略见 [`data.md`](./data.md)；有界性靠归档，不靠无限增长。
 - 压测数据按**一年量级的 1/4** 预置（`seed/seed-load.sh`，仅 dev/staging）；**空库压测的 P99 不作为门禁证据**。
 - 慢查询治理：开 `pg_stat_statements`，每月 review 总耗时 top10；单条 P99 > 200ms 进 ISSUE；单据表列表查询出现 `Seq Scan` 即 review 阻断；慢查询告警阈值 1s、持续 5 分钟。
 - 扩容顺序固定：**先代码与索引 → 再缓存 → 最后加机器**；触发条件（CPU 峰值 > 60% 一周、PG 连接 > 70%、慢查询总耗时周环比 > 50%、日订单环比 > 30% 连续两周）写进 `docs/runbook.md` 决策表。

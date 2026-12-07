@@ -4,7 +4,7 @@
 
 ## 背景
 
-`03-data.md` 的几条 `MUST` 与既有 ADR、`09-security.md` 和唯一一条迁移对不上：
+`docs/agents/rules/data.md` 的几条 `MUST` 与既有 ADR、`09-security.md` 和唯一一条迁移对不上：
 
 - ADR 里已经固化的表名是单数（`audit_log`、`audit_index`、`pick_task`、`recon_batch`、`payment`、`refund`），而 `DATA-name-01` 要求复数；`order_status_logs`、`approval_logs`、`note_status_logs`、`ticket_logs` 又沿用了复数，两套写法并存。
 - `DATA-name-02` 允许订单/用户软删，但 ADR-0025 的做法是订单归档、用户匿名化；`deleted_at` 在决策里没有位置，且与「归档搬走行」「匿名化保留行」直接冲突。
@@ -30,7 +30,7 @@
 
 ## 后果
 
-- `03-data.md` 的 `DATA-name-01/02/03/04`、`DATA-db-01/02/04`、`DATA-mig-04/05/06`、`DATA-q-03/04`、`DATA-keep-01/02/03` 同步改写；新增 `DATA-name-06` 承载冗余列约定。
+- `docs/agents/rules/data.md` 的 `DATA-name-01/02/03/04`、`DATA-db-01/02/04`、`DATA-mig-04/05/06`、`DATA-q-03/04`、`DATA-keep-01/02/03` 同步改写；新增 `DATA-name-06` 承载冗余列约定。
 - `order_status_logs`/`approval_logs`/`note_status_logs`/`ticket_logs` 在 ADR 与规格里统一为单数；`audit_log` 保持单数。
 - 不再有软删：订单走归档，用户走匿名化，其他表用状态字段；查询「未删除」不再需要 `WHERE deleted_at IS NULL`。
 - 主库少一个报表角色，报表链路必须经服务；好处是没有第二套直连凭据与绕过 scope 的入口。
@@ -49,3 +49,4 @@
 ## 状态
 
 Accepted，2026-12-02。修正 ADR-0022（六→七）、ADR-0005（int→DB ENUM）；与 ADR-0024、ADR-0025、ADR-0027、ADR-0031、ADR-0060、ADR-0070 一致。
+

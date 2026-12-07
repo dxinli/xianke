@@ -14,15 +14,15 @@
 | 文件 | 写什么 | 不写什么（去哪找） |
 | --- | --- | --- |
 | [`01-architecture.md`](./01-architecture.md) | 服务划分与职责、数据权威归属、关键链路的顺序与事务边界、降级原则、演进缝与触发条件 | 单功能字段与页面（issue）；表结构与接口字段（迁移 / proto）；降级动作与阈值（`runbook.md`） |
-| [`02-nfr.md`](./02-nfr.md) | 指标基线：容量、P99、SLO、RTO/RPO、保留期、限流档位——**目标值 + 测量方法 + 越界后果** | 架构结论（`01`）；单功能性能断言（issue） |
-| [`03-data.md`](./03-data.md) | **权威声明**（迁移是唯一 schema 源）+ 库与角色、命名与类型、迁移、查询、保留的约定 | 任何表 / 字段 / 索引清单（权威在 `app/service/<svc>/migrations/`） |
+| [`02-nfr.md`](./02-nfr.md) | 指标基线：容量、P99、SLO、RTO/RPO、保留期索引、限流档位——**目标值 + 测量方法 + 越界后果** | 架构结论（`01`）；单功能性能断言（issue） |
+| [`03-data.md`](./03-data.md) | **权威声明**（迁移是唯一 schema 源）+ 数据权威与规格边界 | 数据模型规则（`docs/agents/rules/data.md`）；任何表 / 字段 / 索引清单（权威在 `app/service/<svc>/migrations/`） |
 | [`05-fsd/`](./05-fsd/) | 端划分与导航、设计语言与组件基线、状态/空态/错误态通则、埋点与文案键规则 | 单页面交互与视觉稿（issue / 设计稿） |
 | [`07-plan.md`](./07-plan.md) | S0–S5 切片、依赖顺序、每片 DoD、规格条款到切片的映射 | 片内 ticket 拆分（issue） |
 | [`08-rtm.md`](./08-rtm.md) | `REQ-*` 编号的**唯一注册处**、需求→切片→条款→测试的追溯矩阵、状态定义；全仓引用需求只许用 `REQ` 编号 | 需求原文（`docs/需求文档.md`）、条款正文（`docs/spec/`、`docs/agents/rules/`） |
 | [`09-security.md`](./09-security.md) | 安全策略与审计要求：身份、授权与范围、输入输出、资金完整性、数据分级、审计四类必审计与字段、运维、检测演练 | 字段级校验（proto / 迁移）；权限点与页面映射（`admin-pages.md`）；告警阈值（`02` / `runbook.md`） |
 | [`10-config.md`](./10-config.md) | 两类配置的边界、schema 形状与生成、版本/发布/回滚、gRPC 版本轮询、快照失败行为、作用域与灰度 | 表结构与字段（`platform` 迁移）；键目录（`runbook.md`）；页面与权限点（`admin-pages.md`）；操作步骤（`runbook.md`） |
 
-状态：`01` `02` `03` `05`（`05-fsd/README.md`）`07` `08` `09` `10` 已写；`04` 已删除，API 契约与约束见 [`docs/agents/rules/api.md`](../agents/rules/api.md)；`06` 已删除，测试与 CI 约束见 [`docs/agents/rules/test.md`](../agents/rules/test.md)。`08` 的模块级映射已建，逐条展开随各切片开工补齐。
+状态：`01` `02` `03` `05`（`05-fsd/README.md`）`07` `08` `09` `10` 已写；`04` 已删除，API 契约与约束见 [`docs/agents/rules/api.md`](../agents/rules/api.md)；`06` 已删除，测试与 CI 约束见 [`docs/agents/rules/test.md`](../agents/rules/test.md)；数据模型规则见 [`docs/agents/rules/data.md`](../agents/rules/data.md)。`08` 的模块级映射已建，逐条展开随各切片开工补齐。
 
 ## 三条权威原则
 
