@@ -1,7 +1,7 @@
 version: v2
-# api 模块的唯一生成模板：Go / gRPC / HTTP / TS / OpenAPI。
+# api 模块的 Go 生成模板：Go / gRPC / HTTP。
 # 校验规则（buf.validate CEL）不生成代码：protovalidate-go 在运行时读 descriptor 执行；接入点是 pkg/validation 的中间件。
-# 启动配置结构用另一份 buf.gen.config.yaml（app 模块）；两份模板按模块分工。
+# 启动配置结构用另一份 buf.gen.config.yaml（app 模块），客户端产物用 buf.gen.client.yaml（app/interface/*）。
 inputs:
   # 只取 api 模块；缺失会把 app 模块的 conf.proto 错位生成到 api 下。
   - directory: api
@@ -18,23 +18,3 @@ plugins:
   - local: ["go", "tool", "protoc-gen-go-http"]
     out: api
     opt: paths=source_relative
-  - local: protoc-gen-es
-    out: clients/packages/types/src/gen
-    # 只生成接入层（staff）的类型；服务层契约不面向前端。
-    types:
-      - "staff.v1.**"
-    # TS 依赖用相对路径引用（如 ../../google/api/annotations_pb），不加 include_imports 依赖文件不会生成。
-    include_imports: true
-    opt:
-      - target=ts
-  - local: protoc-gen-openapi
-    out: docs/openapi
-    strategy: all
-    # types 只裁剪本插件看到的 descriptor，.** 递归包含该 package。
-    types:
-      - "staff.v1.**"
-    opt:
-      - fq_schema_naming=true
-      - default_response=false
-      - title=xianke-api
-      - version=1.0.0

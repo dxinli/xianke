@@ -1,6 +1,9 @@
 # 只编排各生成器自己的命令；插件配置在 buf.*.yaml，sqlc 配置在各服务 sqlc.yaml。
-# 生成顺序固定：proto（api → app 配置）→ sqlc → wire。
-.PHONY: gen.run gen.buf gen.sqlc gen.wire
+# 生成顺序固定：proto（api → app 配置 → 客户端）→ sqlc → wire。
+.PHONY: gen.run gen.buf gen.buf.client gen.sqlc gen.wire
+
+# 客户端产物只覆盖接入层（app/interface/*）的契约。
+CLIENT_APP_DIRS := $(wildcard $(ROOT_DIR)/app/interface/*/)
 
 # wire 无 PATH 二进制（走 go tool），版本钉在 go.mod 的 tool 指令（tools.md §1）。
 WIRE ?= $(GO) tool wire
@@ -11,12 +14,28 @@ gen.run:
 	@$(MAKE) gen.sqlc
 	@$(MAKE) gen.wire
 
-# 两份模板按模块分工（ADR-0023）：api → Go/gRPC/HTTP/TS/OpenAPI，app → 启动配置 conf.pb.go。
+# 三份模板按职责分工：api → Go/gRPC/HTTP，app → 启动配置 conf.pb.go，
+# app/interface/* → TS/OpenAPI（buf.gen.client.yaml）。
 gen.buf:
 	@echo "===========> buf generate (api)"
 	@buf generate
 	@echo "===========> buf generate (app conf)"
 	@buf generate --template buf.gen.config.yaml
+	@$(MAKE) gen.buf.client
+
+# 按 interface 应用拼 --path，避免把服务层契约暴露给前端。
+gen.buf.client:
+	@set -e; paths=""; \
+	for d in $(CLIENT_APP_DIRS); do \
+		name=$$(basename $$d); \
+		paths="$$paths --path api/$$name/v1"; \
+	done; \
+	if [ -n "$$paths" ]; then \
+		echo "===========> buf generate (client)"; \
+		buf generate --template buf.gen.client.yaml $$paths; \
+	else \
+		echo "===========> buf generate (client): no interface apps, skipped"; \
+	fi
 
 gen.sqlc:
 	@set -e; for d in $(APP_DIRS); do \
